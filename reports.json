@@ -7258,20 +7258,107 @@
         "dateRange": "من 29نوفمبر الاحد الى 3ديسمبر الخميس"
       },
       "stats": {
-        "ambassadorCategory": 0,
-        "tvInterviews": 0,
-        "tweets": 0,
-        "videos": 0,
-        "posts": 0,
-        "discovererCategory": 0,
-        "creativeCategory": 0,
-        "totalBeneficiaries": 0,
-        "totalRegistered": 0,
-        "artistCategory": 0
+        "ambassadorCategory": 1685,
+        "tvInterviews": null,
+        "tweets": 393,
+        "videos": 10,
+        "posts": 5,
+        "discovererCategory": 4680,
+        "creativeCategory": 2920,
+        "totalBeneficiaries": 31476,
+        "totalRegistered": 10365,
+        "artistCategory": 1080
       },
-      "visits": [],
+      "visits": [
+        {
+          "id": "auto-visit-1",
+          "schoolName": "الثانوية السابعة والثلاثون ( بنات ) مكة المكرمة",
+          "factory": "مواد الاعمار- للرخام والجرانيت",
+          "date": "2026/11/30",
+          "participants": 47,
+          "gender": "girls",
+          "factoryLogo": "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/b0ceafb2262dbfc1fd9b2d6774e24ff5c98eb937c4ffb8d8deaf080116a4658a.webp",
+          "images": [
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/e53480910daa2c486d9c5678aa2bc5654533661b22e7feadd8d7d9aa80ea2af9.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/a19719e8d66f58dba80339d4e76767fd6ec854dc5870a80dd4fb22fcf7ddf7a9.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/df173c4eaba7b0b51cd3ea5acbc330e82f7ad08ed0cba683c0fafb217f7ae6bb.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/209eaf85e87b4eb32ae80e3487a82bedb4bc8869025970e8fa5d328a4159fde4.webp"
+          ],
+          "imagePositions": {}
+        },
+        {
+          "id": "auto-visit-2",
+          "schoolName": "الثانوية الستون ( بنات ) مكة المكرمة",
+          "factory": "مواد الاعمار- للألمنيوم",
+          "date": "2026/11/30",
+          "participants": 49,
+          "gender": "girls",
+          "factoryLogo": "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/b0ceafb2262dbfc1fd9b2d6774e24ff5c98eb937c4ffb8d8deaf080116a4658a.webp",
+          "images": [
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/af4d8ce54738b3ed16520cad33096da04ad6aff32eb7b63e654d9281a1370c3c.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/5c5a39385c549c4c3882926415384208d4da7676546c688dd8ae10dd7166cf3a.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/df47996c3b439a421ecaf61b5cbaf2e0ccd8ae937944f8852fa09080768d4ee7.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/163c718e6f5e85e5f6307f82f4e533f8164f460226caa1abde51d5f329cca3d6.webp"
+          ],
+          "imagePositions": {}
+        },
+        {
+          "id": "auto-visit-3",
+          "schoolName": "الثانوية الثامنة (بنات) مكة المكرمة",
+          "factory": "مواد الاعمار- للألمنيوم",
+          "date": "2026/11/30",
+          "participants": 49,
+          "gender": "girls",
+          "factoryLogo": "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/b0ceafb2262dbfc1fd9b2d6774e24ff5c98eb937c4ffb8d8deaf080116a4658a.webp",
+          "images": [
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/d7662de52d7b3c568706f463385d17c3dc0f2263ace8ed50b00d74c4a5ffb159.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/af0cce9811ae2d1ffd44cac767d66a27a653fd65e9c5be0c4b3539150469e381.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/269f4396f0cf2e4907bb15ca0c8b84676b929deb92985ed2793c04b1ebdb6faf.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/49325e8ca62dcacb54cf15abd607ac1fc3c2e29bf0f242fddbddbe9598acf0a4.webp"
+          ],
+          "imagePositions": {}
+        },
+        {
+          "id": "auto-visit-4",
+          "schoolName": "ثانوية رملة بت سفيان (بنات ) مكة المكرمة",
+          "factory": "مواد الاعمار - للخشب",
+          "date": "2026/11/30",
+          "participants": 48,
+          "gender": "girls",
+          "factoryLogo": "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/b0ceafb2262dbfc1fd9b2d6774e24ff5c98eb937c4ffb8d8deaf080116a4658a.webp",
+          "images": [],
+          "imagePositions": {}
+        },
+        {
+          "id": "auto-visit-5",
+          "schoolName": "الثانوية الثانية (بنات ) مكة المكرمة",
+          "factory": "مواد الاعمار - للخشب",
+          "date": "2026/11/30",
+          "participants": 46,
+          "gender": "girls",
+          "factoryLogo": "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/b0ceafb2262dbfc1fd9b2d6774e24ff5c98eb937c4ffb8d8deaf080116a4658a.webp",
+          "images": [],
+          "imagePositions": {}
+        },
+        {
+          "id": "auto-visit-6",
+          "schoolName": "ثانوية سلمى بنت صخر (بنات ) مكة المكرمة",
+          "factory": "سدافكو",
+          "date": "2026/11/30",
+          "participants": 48,
+          "gender": "girls",
+          "factoryLogo": "https://azlartr.github.io/future-industrialists/assets/print/e878f1d928ae645279c1d65785ffbb1eea583b26d786cd5b11ca97774ba3bb16.webp",
+          "images": [
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/8fa4beeb07337e0f363de35c566d83a5e79b4d23d1e4d441eb0728507679d1ec.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/082592a324cfa830ed4f5e93553c4156f42b07dd17edd2cfdec674b50ec4f85b.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/3e302245d51633413a3a3e237b6e8aaa11c0fb466abc2ff02a16bad4de838a34.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/8e1456a096ad59b4e9832d6793d39e5dbd369e23e3d49078578f9864b94ec74d.webp"
+          ],
+          "imagePositions": {}
+        }
+      ],
       "presentation": {
-        "updatedAt": "2026-12-08T12:16:25.628Z",
+        "updatedAt": "2026-12-08T12:19:37.602Z",
         "theme": {
           "boys": "#2b3592",
           "girls": "#897dc0",
@@ -7553,7 +7640,42 @@
           }
         }
       },
-      "updatedAt": "2026-12-08T12:16:25.633Z"
+      "updatedAt": "2026-12-08T12:19:37.605Z",
+      "rematchBackup": {
+        "updatedAt": "2026-12-08T12:19:37.596Z",
+        "visits": [
+          {
+            "id": "auto-visit-1",
+            "images": [],
+            "imagePositions": {}
+          },
+          {
+            "id": "auto-visit-2",
+            "images": [],
+            "imagePositions": {}
+          },
+          {
+            "id": "auto-visit-3",
+            "images": [],
+            "imagePositions": {}
+          },
+          {
+            "id": "auto-visit-4",
+            "images": [],
+            "imagePositions": {}
+          },
+          {
+            "id": "auto-visit-5",
+            "images": [],
+            "imagePositions": {}
+          },
+          {
+            "id": "auto-visit-6",
+            "images": [],
+            "imagePositions": {}
+          }
+        ]
+      }
     }
   ],
   "deletedReports": [
