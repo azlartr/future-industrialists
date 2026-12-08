@@ -7368,8 +7368,30 @@
           "participants": 46,
           "gender": "girls",
           "factoryLogo": "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/b0ceafb2262dbfc1fd9b2d6774e24ff5c98eb937c4ffb8d8deaf080116a4658a.webp",
-          "images": [],
-          "imagePositions": {}
+          "images": [
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/d7662de52d7b3c568706f463385d17c3dc0f2263ace8ed50b00d74c4a5ffb159.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/af0cce9811ae2d1ffd44cac767d66a27a653fd65e9c5be0c4b3539150469e381.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/269f4396f0cf2e4907bb15ca0c8b84676b929deb92985ed2793c04b1ebdb6faf.webp",
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/49325e8ca62dcacb54cf15abd607ac1fc3c2e29bf0f242fddbddbe9598acf0a4.webp"
+          ],
+          "imagePositions": {
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/d7662de52d7b3c568706f463385d17c3dc0f2263ace8ed50b00d74c4a5ffb159.webp": {
+              "x": 50,
+              "y": 65.70629751351586
+            },
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/af0cce9811ae2d1ffd44cac767d66a27a653fd65e9c5be0c4b3539150469e381.webp": {
+              "x": 50,
+              "y": 50
+            },
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/269f4396f0cf2e4907bb15ca0c8b84676b929deb92985ed2793c04b1ebdb6faf.webp": {
+              "x": 50,
+              "y": 68.66974816819175
+            },
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/49325e8ca62dcacb54cf15abd607ac1fc3c2e29bf0f242fddbddbe9598acf0a4.webp": {
+              "x": 50,
+              "y": 57.11228609308896
+            }
+          }
         },
         {
           "id": "auto-visit-6",
@@ -7389,7 +7411,7 @@
         }
       ],
       "presentation": {
-        "updatedAt": "2026-12-08T12:24:08.279Z",
+        "updatedAt": "2026-12-08T12:24:39.316Z",
         "theme": {
           "boys": "#2b3592",
           "girls": "#897dc0",
@@ -7671,7 +7693,7 @@
           }
         }
       },
-      "updatedAt": "2026-12-08T12:24:48.213Z",
+      "updatedAt": "2026-12-08T12:25:46.808Z",
       "rematchBackup": {
         "updatedAt": "2026-12-08T12:19:37.596Z",
         "visits": [
