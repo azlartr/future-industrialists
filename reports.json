@@ -7300,7 +7300,16 @@
             "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/df47996c3b439a421ecaf61b5cbaf2e0ccd8ae937944f8852fa09080768d4ee7.webp",
             "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/163c718e6f5e85e5f6307f82f4e533f8164f460226caa1abde51d5f329cca3d6.webp"
           ],
-          "imagePositions": {}
+          "imagePositions": {
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/df47996c3b439a421ecaf61b5cbaf2e0ccd8ae937944f8852fa09080768d4ee7.webp": {
+              "x": 50,
+              "y": 17.8929897095038
+            },
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/163c718e6f5e85e5f6307f82f4e533f8164f460226caa1abde51d5f329cca3d6.webp": {
+              "x": 50,
+              "y": 39.96655569598064
+            }
+          }
         },
         {
           "id": "auto-visit-3",
@@ -7326,8 +7335,15 @@
           "participants": 48,
           "gender": "girls",
           "factoryLogo": "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/b0ceafb2262dbfc1fd9b2d6774e24ff5c98eb937c4ffb8d8deaf080116a4658a.webp",
-          "images": [],
-          "imagePositions": {}
+          "images": [
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/af4d8ce54738b3ed16520cad33096da04ad6aff32eb7b63e654d9281a1370c3c.webp"
+          ],
+          "imagePositions": {
+            "https://raw.githubusercontent.com/azlartr/future-industrialists/main/assets/u/af4d8ce54738b3ed16520cad33096da04ad6aff32eb7b63e654d9281a1370c3c.webp": {
+              "x": 50,
+              "y": 50
+            }
+          }
         },
         {
           "id": "auto-visit-5",
@@ -7358,7 +7374,7 @@
         }
       ],
       "presentation": {
-        "updatedAt": "2026-12-08T12:19:37.602Z",
+        "updatedAt": "2026-12-08T12:23:48.131Z",
         "theme": {
           "boys": "#2b3592",
           "girls": "#897dc0",
@@ -7640,7 +7656,7 @@
           }
         }
       },
-      "updatedAt": "2026-12-08T12:19:37.605Z",
+      "updatedAt": "2026-12-08T12:23:48.140Z",
       "rematchBackup": {
         "updatedAt": "2026-12-08T12:19:37.596Z",
         "visits": [
