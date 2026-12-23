@@ -3,7 +3,7 @@
   'use strict';
   const baselines = {
     makkah: { through: '2026-05-07', totalBeneficiaries: 22490, totalRegistered: 4815, creativeCategory: 1520, discovererCategory: 2162, ambassadorCategory: 732, artistCategory: 401 },
-    qassim: { through: '2026-05-07', totalBeneficiaries: 9270, totalRegistered: 1050, creativeCategory: 382, discovererCategory: 451, ambassadorCategory: 139, artistCategory: 78 }
+    qassim: { through: '2026-05-07', continueBeneficiaries: true, totalBeneficiaries: 9270, totalRegistered: 1050, creativeCategory: 382, discovererCategory: 451, ambassadorCategory: 139, artistCategory: 78 }
   };
   const categoryFields = ['creativeCategory', 'discovererCategory', 'ambassadorCategory', 'artistCategory'];
   const fields = ['totalRegistered', ...categoryFields];
@@ -43,7 +43,9 @@
     }
     // A reported cumulative total includes beneficiaries outside these visit cards.
     const reported = count(report.stats?.totalBeneficiaries);
-    if (reported !== null) result.totalBeneficiaries = reported;
+    // Where the new season restarts its count, a total below the closing balance continues from it.
+    const continues = baseline?.continueBeneficiaries && reported !== null && reported < baseline.totalBeneficiaries;
+    if (reported !== null) result.totalBeneficiaries = reported + (continues ? baseline.totalBeneficiaries : 0);
     return result;
   }
   window.FI_STATISTICS = { calculate, count, baselines };
