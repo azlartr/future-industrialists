@@ -14,6 +14,12 @@ KID.update(coco1=h(0,0,.95,1.0,WHT),coco2=h(0,1,1.2,.95,ORG),coco3=h(0,2,.9,1.14
  pome2=h(5,0,.96,.98,YEL),pome3=h(5,1,.9,.97,ORG),pome4=h(5,2,.94,1.04,BLK),pome5=h(5,3,.98,1.13,BLU),drag5=h(5,4,1.2,.98,RED))
 KID['wate1']['cut']=[(v/2.5,w/2.5) for v,w in((386,468),(434,464),(474,437),(492,405),(560,405),(560,720),(398,720),(398,500),(384,482))]   # the strand in front of the far shoulder would end in mid-air
 KID['wate2']['wisps']=1; KID['wate3']['green']=1
+KID['grap3']['tint']=(.97,.945,1.04)
+KID['drag2']['wisps']=1
+for n,v in dict(braids=(262,90,12),grap1=(268,42,6),berr2=(272,46,7),wate1=(258,50,6),coco1=(262,40,6),drag2=(256,60,8)).items(): KID[n]['tail2']=v   # hair that bounces with the steps: from which x, how long, how much
+KID['pome2'].update(tint=(.95,.90,1.32),tintv=.62,tone=(238,192,92))
+KID.update(ears=h(6,0,.86,.9,BLU),berr3=h(6,1,1.14,1.0,BLK),lemo1=h(6,2,.98,1.02,WHT),grap2=h(6,3,.96,1.06,RED),drag5=h(6,4,1.2,.98,RED))   # painted again
+KID['lemo1']['wrap']=[(x/3,y/3) for x,y in((326,440),(345,478),(395,520),(440,540),(466,545),(468,590),(430,606),(370,596),(328,568),(338,520))]
 TEAMS=dict(lemon=['puffs','jad','coco1','coco2','coco3'],berry=['berr3','bob','berr1','berr2','berr4'],pomegranate=['lemo2','boy','lemo1','lemo3','braids'],coconut=['keeper','girl2','oran1','oran2','spike2'],
  orange=['wate3','wate1','wate2','drag4','ears'],grape=['grap2','grap5','grap1','grap4','grap3'],dragon=['drag5','big','drag2','drag1','drag3'],melon=['pome1','pome3','pome2','pome4','pome5'])
 GOALIE={t[0] for t in TEAMS.values()}

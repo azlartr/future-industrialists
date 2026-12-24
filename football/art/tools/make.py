@@ -7,8 +7,10 @@ from swap import load, isblue, hsv, find, tail, BL
 from key import cut
 from kids import KID, GOALIE
 SIZE=400; SOCK=np.array([236,72,222.]); GX,GY=B.GX,B.GY; NEW=json.load(open('rig_new.json')) if os.path.exists('rig_new.json') else {}
-FIELD=[(f'run{i}',f'run{i}',0,0,i/4*6.283+.6) for i in range(8)]+[('kick1','kick1',0,0,0),('kick3','kick3',0,-3,1.2),('kick4','kick4',0,-3,2.4),('kick5','kick5',0,0,3.6),('joy0','joy0',0,0,1),('joy1','b_joy1',0,-4,2),('cheer','b_cheer',0,-3,3),('idle','idle',0,0,2),('sad','idle',0,15,0),('slide','kick5',66,24,.6),('trip','run4',-44,-26,2)]
-KEEP=[(f'run{i}',f'run{i}',0,0,i/4*6.283+.6) for i in(0,2,4,6)]+[('kick1','kick1',0,0,0),('kick3','kick3',0,-3,1.2),('kick5','kick5',0,0,3.6),('kidle','b_kidle',0,0,1),('kjump','b_kjump',0,-6,2),('kdive','b_kdive',0,24,3),('kcatch','b_kcatch',0,3,0),('sad','b_kcatch',0,17,0)]
+FIELD=[(f'run{i}',f'run{i}',0,0,i/4*6.283+.6) for i in range(8)]+[('kick1','kick1',0,0,0),('kick3','kick3',0,-3,1.2),('kick4','kick4',0,-3,2.4),('kick5','kick5',0,0,3.6),('joy0','joy0',0,0,1),('joy1','j1',0,-4,2),('cheer','j2',0,-3,3),('idle','idle',0,0,2),('sad','idle',0,15,0),('slide','kick5',66,24,.6),('trip','run4',-44,-26,2)]
+KEEP=[(f'run{i}',f'run{i}',0,0,i/4*6.283+.6) for i in(0,2,4,6)]+[('kick1','kick1',0,0,0),('kick3','kick3',0,-3,1.2),('kick5','kick5',0,0,3.6),('kidle','b_kidle',0,0,1),('kjump','j2',0,-6,2),('kdive','j1',-68,-30,3),('kcatch','b_kidle',0,6,0),('sad','b_kidle',0,17,0)]
+# the painter stood some bodies up differently from their plan: size, the point that is put on the ground (or in the air), the collar and the hip, as they are in the finished painting
+FIT=dict(kidle=dict(s=.655,at=(300,587),to=(300,583),neck=(332,112),hip=(300,315)))
 def head(n):
     k=KID[n]
     if 'sheet' in k: import heads; return heads.head(n)
@@ -27,9 +29,9 @@ def plain(o,lum,shirt,trim,short):                    # every piece of cloth in 
 def body(src,k,goalie):
     if src.startswith('b_'):
         if not os.path.exists(f'out/{src}.png'): return None
-        a=load(src); 
-        if a.shape[0]!=640: a=np.asarray(Image.open(f'out/{src}.png').convert('RGB').resize((640,640),Image.LANCZOS)).astype(np.float32)
-        r=NEW[src[2:]]; c=tuple(r['neck']); o,rig,sock,cl=a.copy(),PR.torso(a,c,goalie),PR.socks(a,goalie),None if goalie else PR.cloths(a,r['hip'][1],c); o=B.tint(o,k,c,goalie)
+        r=FIT[src[2:]]; q,(ax,ay),(tx,ty)=r['s'],r['at'],r['to']; im=Image.open(f'out/{src}.png').convert('RGB').resize((640,640),Image.LANCZOS); f=lambda p:((p[0]-ax)*q+tx,(p[1]-ay)*q+ty)
+        a=np.asarray(im.filter(ImageFilter.GaussianBlur(.3)).resize((round(640*q),)*2,Image.LANCZOS)).astype(np.float32); bg=np.median(a[:10].reshape(-1,3),0); w=np.clip((a[...,2]-np.maximum(a[...,0],a[...,1]))/(bg[2]-max(bg[0],bg[1])),0,1)[...,None]; a=a+(np.array(BL)-bg)*w; a=np.where(w>.8,np.array(BL,np.float32),a); G=np.empty((640,640,3),np.float32); G[:]=BL; x0,y0=round(tx-ax*q),round(ty-ay*q); n=a.shape[0]; X0,Y0,X1,Y1=max(0,x0),max(0,y0),min(640,x0+n),min(640,y0+n); G[Y0:Y1,X0:X1]=a[Y0-y0:Y1-y0,X0-x0:X1-x0]; a=G; r=dict(neck=f(r['neck']),hip=f(r['hip']))
+        c=tuple(r['neck']); o,rig,sock,cl=a.copy(),PR.torso(a,c,goalie),PR.socks(a,goalie),None if goalie else PR.cloths(a,r['hip'][1],c); o=B.tint(o,k,c,goalie)
     else:
         z=np.load(f'body/{src}.npz'); a=load(src); rig,sock,cl=z['rig'],z['socks'],(z['shirt'],z['trim'],z['short']); o,c=K.dress(src,k.get('skin')) if goalie else B.body(src,k)
     if not goalie: up=(B.yy>c[1]-8); o=plain(o,a@np.array([.3,.59,.11],np.float32),cl[0]&up,cl[1]&up,cl[2]&~sock)

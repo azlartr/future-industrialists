@@ -4,8 +4,9 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter, binary_dilation, label
 import build as B, pose as Q; from pose2 import M
 from swap import load, isblue, hsv
-yy,xx=np.mgrid[:640,:640]; P=dict([(f'run{i}',Q.RUN[i]) for i in range(8)]+[(f'kick{i}',Q.KICK[i]) for i in range(6)]+[('idle',M['idle'])])
+yy,xx=np.mgrid[:640,:640]; P=dict([(f'run{i}',Q.RUN[i]) for i in range(8)]+[(f'kick{i}',Q.KICK[i]) for i in range(6)]+[('idle',M['idle']),('j1',dict(y=345,at=[(210,103),(376,106)])),('j2',dict(y=332,at=[(222,78),(374,88)]))])
 def hands(p):
+    if 'at' in p: return p['at']
     hip=(300,p['y']); sh=Q.pt(hip,180-p.get('lean',10),112); r=[]
     for far,a in((True,p['armF']),(False,p['armN'])):
         o=(sh[0]+(5 if far else -5),sh[1]+4); el=Q.pt(o,a[0],58); r.append(Q.pt(el,a[0]+a[1],58))
@@ -16,7 +17,7 @@ def dress(frame,skin=None):
         nonlocal o
         w=gaussian_filter(m.astype(np.float32),.7)[...,None]; o=o*(1-w)+np.clip(np.array(col)*((lum/ref)[...,None]**g),0,255)*w
     G=(66,150,78); top=yy<(P[frame]['y']+42); shirt=(((hh>29)&(hh<66)&(s>.4))|((hh>15)&(hh<=29)&(s>.6)))&(v>.3)&solid&top; trim=(hh>95)&(hh<170)&(s>.3)&(yy<430)&solid; short=(hh>=75)&(hh<212)&(s>.045)&(v>.2)&solid&(yy>P[frame]['y']-30)&(yy<P[frame]['y']+115)&~shirt
-    pink=((hh<37)|(hh>345))&(s>.085)&(s<.68)&(v>.5)&(yy>c[1]-4)&solid&~((hh>31)&(s>.5)); lab,n=label(pink); arm=np.zeros_like(pink); leg=np.zeros_like(pink)
+    pink=((hh<37)|(hh>345))&(s>.085)&(s<.68)&(v>.5)&((yy>c[1]-4)|(frame in B.FREE))&solid&~((hh>31)&(s>.5)); lab,n=label(pink); arm=np.zeros_like(pink); leg=np.zeros_like(pink)
     ha=hands(P[frame]); d=np.min([np.hypot(xx-x,yy-y) for x,y in ha],0)
     for i in range(1,n+1):
         m=lab==i

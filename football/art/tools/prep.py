@@ -4,7 +4,7 @@ from PIL import Image
 from scipy.ndimage import label, binary_dilation, binary_erosion, binary_closing, gaussian_filter
 from swap import load, isblue, hsv, find
 os.makedirs('body',exist_ok=True)
-FR=['run%d'%i for i in range(8)]+['kick1','kick3','kick4','kick5','joy0','joy1','idle']
+FR=['run%d'%i for i in range(8)]+['kick1','kick3','kick4','kick5','joy0','idle','j1','j2']
 yy,xx=np.mgrid[:640,:640]
 def hs(a): h=hsv(a); return h[...,0]*360/255,h[...,1]/255,h[...,2]/255
 def torso(a,c,green=False):                       # c = middle of the collar; gives collar, middle of the hem, half width
@@ -22,12 +22,11 @@ def socks(a,goalie=False):
     return o
 def cloths(a,hip,c,goalie=False):                  # shirt, trim and shorts as whole pieces, pale highlights and orange shadows included
     hh,s,v=hs(a); solid=~isblue(a)&(a.max(2)>50); up=yy<hip+46; nb=yy>c[1]-16
-    shirt=(((hh>31)&(hh<68)&(s>.22))|((hh>14)&(hh<=31)&(s>.6)))&solid&up&nb; core=binary_erosion(shirt,iterations=2); lab,n=label(shirt); z=np.bincount(lab.ravel()); z[0]=0; ms=np.bincount(lab.ravel(),s.ravel())/np.maximum(z,1); shirt=(z[lab]>420)&(lab>0)&(ms[lab]>.45)      # a sunlit arm is as yellow as a pale shirt, but never as strong
+    shirt=(((hh>31)&(hh<68)&(s>.22))|((hh>14)&(hh<=31)&(s>.6)))&solid&up&nb; core=binary_erosion(shirt,iterations=2); lab,n=label(shirt); z=np.bincount(lab.ravel()); z[0]=0; ms=np.bincount(lab.ravel(),s.ravel())/np.maximum(z,1); shirt=(z[lab]>(420 if c[1]>230 else 150))&(lab>0)&(ms[lab]>.45)      # a sunlit arm is as yellow as a pale shirt, but never as strong
     shirt|=binary_closing(shirt,iterations=3)&solid&(hh>24)&(hh<80)&up&nb; trim=(hh>95)&(hh<172)&(s>.27)&solid&(yy<hip+20)&nb&~shirt
     short=(hh>=70)&(hh<214)&(s>.03)&(v>.2)&solid&(yy>hip-34)&(yy<hip+118)&~shirt; lab,n=label(short); z=np.bincount(lab.ravel()); z[0]=0; short=(z[lab]>150)&(lab>0); short|=binary_closing(short,iterations=4)&solid&~shirt&~((hh<37)|(hh>345))&(yy>hip-24); return shirt,trim,short&~trim
 if __name__=='__main__':
-    from keep import P; S=[]
+    import leaps; from build import FREE; from keep import P; S=[]
     for f in FR:
-        if f=='joy1': continue
-        a=load(f); c=(320+find(a)[0],258+find(a)[1]); m=socks(a); r=torso(a,c); hip=P[f]['y'] if f in P else r[3]; A,T,H=cloths(a,hip,c); np.savez('body/'+f,socks=m,rig=r,shirt=A,trim=T,short=H&~m); b=a.copy(); b[A]=[255,220,0]; b[T]=[0,160,40]; b[H&~m]=[0,220,220]; b[m]=[255,0,200]; b=b*(a.mean(2)/200)[...,None].clip(.2,1.1); S.append(Image.fromarray(b.clip(0,255).astype('uint8')).crop((130,200,510,620)).resize((285,315)))
-    o=Image.new('RGB',(285*5,315*3)); [o.paste(s,(285*(i%5),315*(i//5))) for i,s in enumerate(S)]; o.save('out/k.png')
+        a=load(f); c=FREE[f] if f in FREE else (320+find(a)[0],258+find(a)[1]); m=socks(a) if f not in FREE else leaps.socks(f,~isblue(a)&(a.max(2)>90)&(hs(a)[1]<.3)); r=torso(a,c); hip=P[f]['y'] if f in P else r[3]; A,T,H=cloths(a,hip,c); np.savez('body/'+f,socks=m,rig=r,shirt=A,trim=T,short=H&~m); b=a.copy(); b[A]=[255,220,0]; b[T]=[0,160,40]; b[H&~m]=[0,220,220]; b[m]=[255,0,200]; b=b*(a.mean(2)/200)[...,None].clip(.2,1.1); S.append(Image.fromarray(b.clip(0,255).astype('uint8')).crop((130,200,510,620)).resize((285,315)))
+    o=Image.new('RGB',(285*5,315*4)); [o.paste(s,(285*(i%5),315*(i//5))) for i,s in enumerate(S)]; o.save('out/k.png')

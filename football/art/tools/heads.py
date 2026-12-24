@@ -16,6 +16,9 @@ def lift(n):
     if k.get('cut'): c=Image.new('L',(M.shape[1],M.shape[0]),0); ImageDraw.Draw(c).polygon([((x+24)/Z,y/Z) for x,y in k['cut']],fill=255); M&=np.asarray(c)<128
     if k.get('wisps'): O=binary_opening(M,np.ones((4,4))); M&=binary_dilation(O,iterations=2); lab,m=label(M); M=lab==np.bincount(lab.ravel())[1:].argmax()+1
     face=keep&(yy<lim[None,:]-14)&((hh<38)|(hh>348))&(sa>.1)&(sa<.72)&(v>.22)&(xx>cx-22); p=a[face]; L=p.mean(1); tone=np.median(p[(L>np.percentile(L,52))&(L<np.percentile(L,90))],0)
+    if k.get('tint'): q=np.array(k['tint'],np.float32); w=((hh<62)|(hh>340))&keep&(yy<lim[None,:]-4)&(v>k.get('tintv',0)); w=gaussian_filter(w.astype(np.float32),.7)[...,None]; a=(a*(1-w)+a*q*w).clip(0,255); tone=np.array(k.get('tone',tone))*q   # skin that came out too yellow
+    if k.get('wrap'):   # the scarf goes round the neck too
+        c=Image.new('L',(a.shape[1],a.shape[0]),0); ImageDraw.Draw(c).polygon([((x+24)/Z,y/Z) for x,y in k['wrap']],fill=255); L=a.mean(2); w=gaussian_filter(((np.asarray(c)>128)&(L>88)&~G).astype(np.float32),.6)[...,None]; a=a*(1-w)+np.clip(np.array([246,238,216])*np.clip(L/np.median(L[w[...,0]>.9]),.6,1.05)[...,None]*.9,0,255)*w
     A=np.empty((640,640,3),np.float32); A[:]=BL; Q=np.zeros((640,640),bool); ox,oy=320-(l+r)//2,266-int(round(low-10)); hgt,w=a.shape[:2]; A[oy:oy+hgt,ox:ox+w]=np.where(keep[...,None],a,np.array(BL)); Q[oy:oy+hgt,ox:ox+w]=M; cache[n]=(A,Q,(320,266),tuple(float(t) for t in tone)); return cache[n]
 head=lambda n:lift(n)[:3]
 def skin(n): return KID[n].get('skin') or lift(n)[3]

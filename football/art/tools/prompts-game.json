@@ -99,244 +99,514 @@
   ],
   "prompt": "Image 1 is a rough plan of a covered football grandstand full of cheering people. Image 2 is the painting style to copy: loose ink and watercolour on rough paper, dark shaded inside, thin sketchy ink outlines. Paint image 1 in that style, keeping the positions, sizes and colours of image 1: rows of happy cheering children, parents and grandparents, each one different, warm friendly cartoon faces with small dot eyes, rosy cheeks and open smiling mouths, clearly visible eyes and hair, raised arms, a few small flags, colourful shirts. Dark plum background between the people. No hats over the eyes, no blindfolds. No text, no letters, no logos."
  },
- "girl_joy1": {
+ "r_big": {
+  "w": 640,
+  "h": 640,
+  "seed": 11,
+  "refs": [
+   "guide/c_big.png",
+   "guide/ref_clothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block guide. Image 2 shows only the clothes and the painting technique. Repaint image 1 as a finished hand-painted cartoon character in ink and watercolor with a dark ink outline and visible pigment texture: a big, chubby, broad-shouldered boy: very round wide face with full cheeks and a soft double chin, thick straight black eyebrows, broad round nose, small gap between his front teeth, short straight dark brown hair cut in a flat fringe, olive skin, thick arms and legs, proud confident grin. A clearly individual face with its own shape, eyes, nose and mouth. Clothes exactly as in image 2. Keep the head shape, hair silhouette, body build, pose, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "r_bob": {
+  "w": 640,
+  "h": 640,
+  "seed": 11,
+  "refs": [
+   "guide/c_bob.png",
+   "guide/ref_clothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block guide. Image 2 shows only the clothes and the painting technique. Repaint image 1 as a finished hand-painted cartoon character in ink and watercolor with a dark ink outline and visible pigment texture: a small, slight girl: heart-shaped face, narrow almond eyes behind big round red glasses, tiny button nose, small shy closed smile, very smooth shiny jet-black bob haircut with a perfectly straight fringe, light skin, thin arms and legs. A clearly individual face with its own shape, eyes, nose and mouth. Clothes exactly as in image 2. Keep the head shape, hair silhouette, body build, pose, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "r_spike": {
+  "w": 640,
+  "h": 640,
+  "seed": 11,
+  "refs": [
+   "guide/c_spike.png",
+   "guide/ref_clothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block guide. Image 2 shows only the clothes and the painting technique. Repaint image 1 as a finished hand-painted cartoon character in ink and watercolor with a dark ink outline and visible pigment texture: a tall, lanky boy: long narrow face with a pointed chin and strong jaw, long pointed nose, sharp slanted eyebrows, cool half-closed eyes, one-sided cheeky smirk, very tall wild spiky pale platinum-blond hair standing straight up, light brown skin. A clearly individual face with its own shape, eyes, nose and mouth. Clothes exactly as in image 2. Keep the head shape, hair silhouette, body build, pose, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "r_puffs": {
+  "w": 640,
+  "h": 640,
+  "seed": 11,
+  "refs": [
+   "guide/c_puffs.png",
+   "guide/ref_kclothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block guide. Image 2 shows only the clothes and the painting technique. Repaint image 1 as a finished hand-painted cartoon character in ink and watercolor with a dark ink outline and visible pigment texture: a sporty girl goalkeeper: oval face with high cheekbones, big bright round eyes with long lashes, wide nose, very wide toothy laugh, black curly hair tied in two big round afro puffs on top of her head, pink-purple hair band, deep dark brown skin. A clearly individual face with its own shape, eyes, nose and mouth. Clothes exactly as in image 2. Keep the head shape, hair silhouette, body build, pose, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "r_jad2": {
+  "w": 640,
+  "h": 640,
+  "seed": 11,
+  "refs": [
+   "guide/c_jad2.png",
+   "guide/ref_clothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block guide. Image 2 shows only the clothes and the painting technique. Repaint image 1 as a finished hand-painted cartoon character in ink and watercolor with a dark ink outline and visible pigment texture: a tall slim boy with a calm, thoughtful look: long oval face, high forehead, almond eyes looking ahead, wide rounded nose, full lips in a gentle closed smile, black hair in many short thick dreadlocks standing up and falling back, small gold stud in his ear, dark brown skin. A clearly individual face with its own shape, eyes, nose and mouth. Clothes exactly as in image 2. Keep the head shape, hair silhouette, body build, pose, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "r_girl2": {
+  "w": 640,
+  "h": 640,
+  "seed": 11,
+  "refs": [
+   "guide/c_girl2.png",
+   "guide/ref_clothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block guide. Image 2 shows only the clothes and the painting technique. Repaint image 1 as a finished hand-painted cartoon character in ink and watercolor with a dark ink outline and visible pigment texture: a lively, mischievous girl: small round face with a little pointed chin, very big round green eyes with thick lashes, turned-up nose, a sprinkle of freckles, laughing mouth with one missing front tooth, long wavy copper-red hair in a high ponytail with a green band, light skin. A clearly individual face with its own shape, eyes, nose and mouth. Clothes exactly as in image 2. Keep the head shape, hair silhouette, body build, pose, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "r_spike2": {
+  "w": 640,
+  "h": 640,
+  "seed": 7,
+  "refs": [
+   "guide/c_spike.png",
+   "guide/ref_clothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block guide. Image 2 shows only the clothes and the painting technique. Repaint image 1 as a finished hand-painted cartoon character in ink and watercolor with a dark ink outline and visible pigment texture: a tall, lanky ten-year-old boy with a sweet boyish cartoon face: long oval face, slightly pointed chin, small upturned nose, big friendly eyes, thin light brown eyebrows, wide cheeky lopsided grin with a dimple, messy golden-blond hair sticking up in soft short tufts, light brown skin. A clearly individual face with its own shape, eyes, nose and mouth. Clothes exactly as in image 2. Keep the head shape, hair silhouette, body build, pose, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "bay": {
   "w": 512,
   "h": 512,
-  "seed": 4,
+  "seed": 3,
   "refs": [
-   "guide/s_joy1.png",
-   "guide/ref_girl.png"
+   "guide/bay.png",
+   "guide/bay_ref.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the girl from image 2: long copper-red ponytail with a green hair band swinging behind her, freckles, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: huge laughing smile, both arms raised high in the air. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough plan of one bay of a football grandstand full of cheering people. Image 2 is the finished neighbouring bay: copy its painting style exactly. Paint image 1 in that style, keeping the positions, sizes and colours of image 1, also the different skin colours and hair colours: happy cheering children, parents and grandparents, each one clearly different, warm friendly cartoon faces with small dot eyes, rosy cheeks and open smiles, everybody's eyes clearly visible, raised arms, a few small flags. Dark plum background between the people. No hats, no blindfolds. No text."
  },
- "girl_joy2": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_joy2.png",
-   "guide/ref_girl.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the girl from image 2: long copper-red ponytail with a green hair band swinging behind her, freckles, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: huge laughing smile, both arms raised high in the air. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "girl_slide": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_slide.png",
-   "guide/ref_girl.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the girl from image 2: long copper-red ponytail with a green hair band swinging behind her, freckles, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: determined face with clenched teeth. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "girl_trip": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_trip.png",
-   "guide/ref_girl.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the girl from image 2: long copper-red ponytail with a green hair band swinging behind her, freckles, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: surprised open mouth, falling forward off balance. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "girl_sad": {
+ "sad2": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
    "guide/s_sad.png",
-   "guide/ref_girl.png"
+   "guide/ref_idle.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the girl from image 2: long copper-red ponytail with a green hair band swinging behind her, freckles, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: sad disappointed face, mouth turned down, looking down. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the boy from image 2: big messy dark brown curly hair, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: sad disappointed face, mouth turned down, looking down. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour. Both feet flat on the floor."
  },
- "jad_joy1": {
+ "girl2_joy1": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_joy1.png",
-   "guide/ref_jad.png"
+   "guide/js_girl2.png",
+   "guide/ref_girl2.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the boy from image 2: dark brown skin, very short black flat-top hair, white sweatband around his forehead, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: huge laughing smile, both arms raised high in the air. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is the character reference; ignore its pose. Repaint image 1 as exactly the child from image 2, the same face shape, hair, nose, skin and body build, in the same hand-painted ink and watercolor cartoon style with a dark ink outline. The child is jumping for joy, overjoyed laughing face, both arms raised high in the air. Clothes: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
  },
- "jad_joy2": {
+ "jad2_joy1": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_joy2.png",
-   "guide/ref_jad.png"
+   "guide/js_jad2.png",
+   "guide/ref_jad2.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the boy from image 2: dark brown skin, very short black flat-top hair, white sweatband around his forehead, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: huge laughing smile, both arms raised high in the air. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is the character reference; ignore its pose. Repaint image 1 as exactly the child from image 2, the same face shape, hair, nose, skin and body build, in the same hand-painted ink and watercolor cartoon style with a dark ink outline. The child is jumping for joy, overjoyed laughing face, both arms raised high in the air. Clothes: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
  },
- "jad_slide": {
+ "big_joy1": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_slide.png",
-   "guide/ref_jad.png"
+   "guide/js_big.png",
+   "guide/ref_big.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the boy from image 2: dark brown skin, very short black flat-top hair, white sweatband around his forehead, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: determined face with clenched teeth. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is the character reference; ignore its pose. Repaint image 1 as exactly the child from image 2, the same face shape, hair, nose, skin and body build, in the same hand-painted ink and watercolor cartoon style with a dark ink outline. The child is jumping for joy, overjoyed laughing face, both arms raised high in the air. Clothes: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
  },
- "jad_trip": {
+ "bob_joy1": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_trip.png",
-   "guide/ref_jad.png"
+   "guide/js_bob.png",
+   "guide/ref_bob.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the boy from image 2: dark brown skin, very short black flat-top hair, white sweatband around his forehead, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: surprised open mouth, falling forward off balance. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is the character reference; ignore its pose. Repaint image 1 as exactly the child from image 2, the same face shape, hair, nose, skin and body build, in the same hand-painted ink and watercolor cartoon style with a dark ink outline. The child is jumping for joy, overjoyed laughing face, both arms raised high in the air. Clothes: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
  },
- "jad_sad": {
+ "spike_joy1": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_sad.png",
-   "guide/ref_jad.png"
+   "guide/js_spike.png",
+   "guide/ref_spike.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the boy from image 2: dark brown skin, very short black flat-top hair, white sweatband around his forehead, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Expression: sad disappointed face, mouth turned down, looking down. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is the character reference; ignore its pose. Repaint image 1 as exactly the child from image 2, the same face shape, hair, nose, skin and body build, in the same hand-painted ink and watercolor cartoon style with a dark ink outline. The child is jumping for joy, overjoyed laughing face, both arms raised high in the air. Clothes: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "girl2_sad": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ds_girl2.png",
+   "guide/ref_girl2.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is the character reference; ignore its pose. Repaint image 1 as exactly the child from image 2, the same face shape, hair, nose, skin and body build, in the same hand-painted ink and watercolor cartoon style with a dark ink outline. The child stands with drooping shoulders and hanging arms, head bowed, sad disappointed face with a small downturned mouth and worried eyebrows. Clothes: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, both feet on the ground. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "jad2_sad": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ds_jad2.png",
+   "guide/ref_jad2.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is the character reference; ignore its pose. Repaint image 1 as exactly the child from image 2, the same face shape, hair, nose, skin and body build, in the same hand-painted ink and watercolor cartoon style with a dark ink outline. The child stands with drooping shoulders and hanging arms, head bowed, sad disappointed face with a small downturned mouth and worried eyebrows. Clothes: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, both feet on the ground. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "big_sad": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ds_big.png",
+   "guide/ref_big.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is the character reference; ignore its pose. Repaint image 1 as exactly the child from image 2, the same face shape, hair, nose, skin and body build, in the same hand-painted ink and watercolor cartoon style with a dark ink outline. The child stands with drooping shoulders and hanging arms, head bowed, sad disappointed face with a small downturned mouth and worried eyebrows. Clothes: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, both feet on the ground. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "bob_sad": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ds_bob.png",
+   "guide/ref_bob.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is the character reference; ignore its pose. Repaint image 1 as exactly the child from image 2, the same face shape, hair, nose, skin and body build, in the same hand-painted ink and watercolor cartoon style with a dark ink outline. The child stands with drooping shoulders and hanging arms, head bowed, sad disappointed face with a small downturned mouth and worried eyebrows. Clothes: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, both feet on the ground. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "spike_sad": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ds_spike.png",
+   "guide/ref_spike.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is the character reference; ignore its pose. Repaint image 1 as exactly the child from image 2, the same face shape, hair, nose, skin and body build, in the same hand-painted ink and watercolor cartoon style with a dark ink outline. The child stands with drooping shoulders and hanging arms, head bowed, sad disappointed face with a small downturned mouth and worried eyebrows. Clothes: mustard yellow shirt with green collar and green sleeve trim, faded teal shorts, white socks, red canvas shoes. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, both feet on the ground. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "puffs_kidle": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ks_puffs_kidle.png",
+   "guide/ref_puffs.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper girl from image 2: deep dark brown skin, two big round black afro puffs on top of her head, pink-purple hair band, big bright eyes, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, the same face as image 2. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: focused face, crouching ready with both hands open in front. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
  },
  "keeper_kidle": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_kidle.png",
+   "guide/ks_keeper_kidle.png",
    "guide/ref_keeper.png"
   ],
   "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: focused face, crouching ready with both hands open in front. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
  },
- "keeper_kstep": {
+ "puffs_kdive": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_kstep.png",
-   "guide/ref_keeper.png"
+   "guide/ks_puffs_kdive.png",
+   "guide/ref_puffs.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: focused face, both hands open in front. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "keeper_kjump": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_kjump.png",
-   "guide/ref_keeper.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: determined face, jumping, both arms stretched straight up. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper girl from image 2: deep dark brown skin, two big round black afro puffs on top of her head, pink-purple hair band, big bright eyes, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, the same face as image 2. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: determined face, body stretched flat in the air, both arms reaching forward. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
  },
  "keeper_kdive": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_kdive.png",
+   "guide/ks_keeper_kdive.png",
    "guide/ref_keeper.png"
   ],
   "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: determined face, body stretched flat in the air, both arms reaching forward. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "puffs_kjump": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ks_puffs_kjump.png",
+   "guide/ref_puffs.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper girl from image 2: deep dark brown skin, two big round black afro puffs on top of her head, pink-purple hair band, big bright eyes, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, the same face as image 2. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: determined face, jumping, both arms stretched straight up. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "keeper_kjump": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ks_keeper_kjump.png",
+   "guide/ref_keeper.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: determined face, jumping, both arms stretched straight up. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "puffs_kcatch": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ks_puffs_kcatch.png",
+   "guide/ref_puffs.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper girl from image 2: deep dark brown skin, two big round black afro puffs on top of her head, pink-purple hair band, big bright eyes, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, the same face as image 2. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: proud smile, both arms bent in front of the chest. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
  },
  "keeper_kcatch": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_kcatch.png",
+   "guide/ks_keeper_kcatch.png",
    "guide/ref_keeper.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: proud smile, both arms bent in front hugging something to his chest. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: proud smile, both arms bent in front of the chest. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
  },
- "keeper_run0": {
+ "puffs_sad": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_run0.png",
-   "guide/ref_keeper.png"
+   "guide/ks_puffs_sad.png",
+   "guide/ref_puffs.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: big open happy smile. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "keeper_run2": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_run2.png",
-   "guide/ref_keeper.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: big open happy smile. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "keeper_run4": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_run4.png",
-   "guide/ref_keeper.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: big open happy smile. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "keeper_run6": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_run6.png",
-   "guide/ref_keeper.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: big open happy smile. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "keeper_kick1": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_kick1.png",
-   "guide/ref_keeper.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: big open happy smile. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "keeper_kick3": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_kick3.png",
-   "guide/ref_keeper.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: determined open mouth. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "keeper_kick5": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_kick5.png",
-   "guide/ref_keeper.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: big open happy smile. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
- },
- "keeper_joy1": {
-  "w": 512,
-  "h": 512,
-  "seed": 4,
-  "refs": [
-   "guide/s_joy1.png",
-   "guide/ref_keeper.png"
-  ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: huge laughing smile, both arms raised high in the air. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper girl from image 2: deep dark brown skin, two big round black afro puffs on top of her head, pink-purple hair band, big bright eyes, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, the same face as image 2. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: sad disappointed face, mouth turned down, looking down, both feet on the ground. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
  },
  "keeper_sad": {
   "w": 512,
   "h": 512,
   "seed": 4,
   "refs": [
-   "guide/s_sad.png",
+   "guide/ks_keeper_sad.png",
    "guide/ref_keeper.png"
   ],
-  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: sad disappointed face, mouth turned down, looking down. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: sad disappointed face, mouth turned down, looking down, both feet on the ground. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "puffs_joy1": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ks_puffs_joy1.png",
+   "guide/ref_puffs.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper girl from image 2: deep dark brown skin, two big round black afro puffs on top of her head, pink-purple hair band, big bright eyes, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, the same face as image 2. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: huge laughing smile, both arms raised high in the air. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "keeper_joy1": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ks_keeper_joy1.png",
+   "guide/ref_keeper.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: huge laughing smile, both arms raised high in the air. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "puffs_kstep": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ks_puffs_kstep.png",
+   "guide/ref_puffs.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper girl from image 2: deep dark brown skin, two big round black afro puffs on top of her head, pink-purple hair band, big bright eyes, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, the same face as image 2. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: focused face, both hands open in front. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "keeper_kstep": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/ks_keeper_kstep.png",
+   "guide/ref_keeper.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the goalkeeper boy from image 2: sandy blond hair, backwards brick-red cap, big white and orange goalkeeper gloves, in the same hand-painted ink and watercolor cartoon style with a dark ink outline, small dot eyes and rosy cheeks. Same clothes as image 2: long-sleeved soft green shirt with brick-red collar, black shorts, white socks, black shoes. Expression: focused face, both hands open in front. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour."
+ },
+ "r_braids": {
+  "w": 640,
+  "h": 640,
+  "seed": 11,
+  "refs": [
+   "guide/c_braids.png",
+   "guide/ref_clothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block guide. Image 2 shows only the clothes and the painting technique. Repaint image 1 as a finished hand-painted cartoon character in ink and watercolor with a dark ink outline and visible pigment texture: a strong athletic girl: square jaw, thick dark straight eyebrows, big dark almond eyes, straight strong nose, confident closed-lip-corner grin showing teeth, very dark brown hair parted in the middle and tied in two long thick braids flying out behind her, each with an orange ribbon at the end, warm olive skin. A clearly individual face with its own shape, eyes, nose and mouth. Clothes exactly as in image 2. Keep the head shape, hair silhouette, body build, pose, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "r_ears": {
+  "w": 640,
+  "h": 640,
+  "seed": 11,
+  "refs": [
+   "guide/c_ears.png",
+   "guide/ref_clothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block guide. Image 2 shows only the clothes and the painting technique. Repaint image 1 as a finished hand-painted cartoon character in ink and watercolor with a dark ink outline and visible pigment texture: a small wiry funny boy: egg-shaped head, very short light brown buzz-cut hair, huge round ears sticking out, small close-set dot eyes, short button nose with a sticking plaster across it, huge open laugh with a wide gap between the two front teeth, fair skin. A clearly individual face with its own shape, eyes, nose and mouth. Clothes exactly as in image 2. Keep the head shape, hair silhouette, body build, pose, size, position and side view of image 1. Exactly two arms and two legs. No ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "b_kidle": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/bs_kidle.png",
+   "guide/ref_kclothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of a paper puppet's body without a head: the head is a separate piece that is missing on purpose. Image 2 shows the clothes and the painting technique. Repaint image 1 as a finished headless puppet body in hand-painted ink and watercolor with an even dark ink outline and visible pigment texture. Clothes: long-sleeved green goalkeeper shirt, black shorts, white goalkeeper gloves, white socks, black canvas shoes. The shirt ends in an empty round collar with nothing above it. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No head, no face, no ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "b_kcatch": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/bs_kcatch.png",
+   "guide/ref_kclothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of a paper puppet's body without a head: the head is a separate piece that is missing on purpose. Image 2 shows the clothes and the painting technique. Repaint image 1 as a finished headless puppet body in hand-painted ink and watercolor with an even dark ink outline and visible pigment texture. Clothes: long-sleeved green goalkeeper shirt, black shorts, white goalkeeper gloves, white socks, black canvas shoes. The shirt ends in an empty round collar with nothing above it. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No head, no face, no ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "b_kjump": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/bs_kjump.png",
+   "guide/ref_kclothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of a paper puppet's body without a head: the head is a separate piece that is missing on purpose. Image 2 shows the clothes and the painting technique. Repaint image 1 as a finished headless puppet body in hand-painted ink and watercolor with an even dark ink outline and visible pigment texture. Clothes: long-sleeved green goalkeeper shirt, black shorts, white goalkeeper gloves, white socks, black canvas shoes. The shirt ends in an empty round collar with nothing above it. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No head, no face, no ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "b_kdive": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/bs_kdive.png",
+   "guide/ref_kclothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of a paper puppet's body without a head: the head is a separate piece that is missing on purpose. Image 2 shows the clothes and the painting technique. Repaint image 1 as a finished headless puppet body in hand-painted ink and watercolor with an even dark ink outline and visible pigment texture. Clothes: long-sleeved green goalkeeper shirt, black shorts, white goalkeeper gloves, white socks, black canvas shoes. The shirt ends in an empty round collar with nothing above it. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No head, no face, no ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "b_joy1": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/bs_joy1.png",
+   "guide/ref_clothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of a paper puppet's body without a head: the head is a separate piece that is missing on purpose. Image 2 shows the clothes and the painting technique. Repaint image 1 as a finished headless puppet body in hand-painted ink and watercolor with an even dark ink outline and visible pigment texture. Clothes: mustard yellow short-sleeved shirt with green sleeve trim and green collar, faded teal shorts, white socks, red canvas shoes, bare fair-skinned arms and hands. The shirt ends in an empty round collar with nothing above it. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No head, no face, no ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "b_cheer": {
+  "w": 512,
+  "h": 512,
+  "seed": 4,
+  "refs": [
+   "guide/bs_cheer.png",
+   "guide/ref_clothes.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of a paper puppet's body without a head: the head is a separate piece that is missing on purpose. Image 2 shows the clothes and the painting technique. Repaint image 1 as a finished headless puppet body in hand-painted ink and watercolor with an even dark ink outline and visible pigment texture. Clothes: mustard yellow short-sleeved shirt with green sleeve trim and green collar, faded teal shorts, white socks, red canvas shoes, bare fair-skinned arms and hands. The shirt ends in an empty round collar with nothing above it. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No head, no face, no ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
+ },
+ "h_0": {
+  "w": 1280,
+  "h": 288,
+  "seed": 6,
+  "refs": [
+   "guide/h_0.png",
+   "guide/facestyle.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of five separate head-and-shoulder portraits of children in a row, side view facing right. Image 2 shows the painting style to copy, not the faces. Repaint image 1 as five finished hand-painted cartoon portraits in ink and watercolor with an even dark ink outline and visible pigment texture. First from the left: a girl with deep brown skin, neat black cornrows running back into thin braids with yellow and white beads at the ends, oval face, big bright eyes, wide joyful open smile; Second: a stocky boy with brown skin, round full face, very short black hair with a razor line on the side, thick eyebrows, broad nose, big toothy grin; Third: a tall boy with very dark brown skin, long narrow face, high rounded black afro hair, thin eyebrows, calm eyes, gentle closed smile; Fourth: a boy with fair skin and wavy chestnut brown hair falling over his forehead, thin green round glasses, long nose, shy smile, long oval face; Fifth: a girl with very fair pink skin, pale blond hair in a thick braid wrapped around her head like a crown, round face, blue eyes, small upturned nose, happy open mouth. All of them are about ten years old, charming, natural and dignified, each clearly a different person with an own head shape, eyes, nose and mouth. Keep the head shapes, hair silhouettes, skin colours, sizes and positions of image 1. Each wears a mustard yellow shirt with a plain round dark green collar. Nothing touches between the portraits. The background is one completely flat solid blue colour. No text."
+ },
+ "h_1": {
+  "w": 1280,
+  "h": 288,
+  "seed": 6,
+  "refs": [
+   "guide/h_1.png",
+   "guide/facestyle.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of five separate head-and-shoulder portraits of children in a row, side view facing right. Image 2 shows the painting style to copy, not the faces. Repaint image 1 as five finished hand-painted cartoon portraits in ink and watercolor with an even dark ink outline and visible pigment texture. First from the left: a boy with light skin and straight glossy black hair swept to one side over his forehead, slim face, dark brown eyes, small nose, cool half smile; Second: a girl with light skin, long straight black hair tied in a low side ponytail with a blue ribbon, soft round face, thin curved eyebrows, bright dark eyes, cheerful open smile; Third: a sturdy boy with warm beige skin, wide square face, black crew cut standing up like a brush, straight eyebrows, flat nose, big laugh with closed happy eyes; Fourth: a girl with light tan skin, short messy black pixie hair with one long blue-dyed strand, freckles on her nose, sharp chin, playful grin; Fifth: a girl with olive skin wearing a neat smooth emerald green sports headscarf that covers all her hair and neck, oval face, big brown eyes, strong dark eyebrows, warm confident smile. All of them are about ten years old, charming, natural and dignified, each clearly a different person with an own head shape, eyes, nose and mouth. Keep the head shapes, hair silhouettes, skin colours, sizes and positions of image 1. Each wears a mustard yellow shirt with a plain round dark green collar. Nothing touches between the portraits. The background is one completely flat solid blue colour. No text."
+ },
+ "h_2": {
+  "w": 1280,
+  "h": 288,
+  "seed": 6,
+  "refs": [
+   "guide/h_2.png",
+   "guide/facestyle.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of five separate head-and-shoulder portraits of children in a row, side view facing right. Image 2 shows the painting style to copy, not the faces. Repaint image 1 as five finished hand-painted cartoon portraits in ink and watercolor with an even dark ink outline and visible pigment texture. First from the left: a boy with tan skin, short neat wavy black hair faded at the sides, thick black eyebrows, long straight nose, square chin, bright confident grin; Second: a small boy with light olive skin, round face, soft dark brown hair in a tousled bowl over his ears, big hazel eyes, tiny nose, two missing front teeth; Third: a girl with warm copper skin, very long straight black hair parted in the middle flowing behind her, small round green hair clip, high cheekbones, calm dark eyes, proud smile; Fourth: a girl with light freckled skin, messy light brown hair in a loose top bun with stray curls, thick straight fringe, green eyes, wide laughing mouth; Fifth: a chubby-cheeked boy with tan skin, wavy sandy brown hair sticking out under a green baseball cap worn forwards, dimples, round nose, lopsided smile. All of them are about ten years old, charming, natural and dignified, each clearly a different person with an own head shape, eyes, nose and mouth. Keep the head shapes, hair silhouettes, skin colours, sizes and positions of image 1. Each wears a mustard yellow shirt with a plain round dark green collar. Nothing touches between the portraits. The background is one completely flat solid blue colour. No text."
+ },
+ "h_3": {
+  "w": 1280,
+  "h": 288,
+  "seed": 6,
+  "refs": [
+   "guide/h_3.png",
+   "guide/facestyle.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of five separate head-and-shoulder portraits of children in a row, side view facing right. Image 2 shows the painting style to copy, not the faces. Repaint image 1 as five finished hand-painted cartoon portraits in ink and watercolor with an even dark ink outline and visible pigment texture. First from the left: a girl with warm brown skin, one very long thick black braid down her back with a purple tie, oval face, large dark eyes, graceful eyebrows, bright toothy smile; Second: a lively boy with brown skin, thick wavy jet black hair in a high quiff, bushy eyebrows, big round nose, huge laughing open mouth; Third: a short boy with golden brown skin, wide face with soft cheeks, short straight black hair with a jagged fringe, small flat nose, narrow smiling eyes, sweet closed smile; Fourth: a girl with golden tan skin, chin-length wavy black hair with a small purple flower clip, heart-shaped face, button nose, dark sparkling eyes, open smile; Fifth: a serious boy with medium brown skin, neatly side-parted black hair, square black glasses, slim face, straight nose, small proud smile. All of them are about ten years old, charming, natural and dignified, each clearly a different person with an own head shape, eyes, nose and mouth. Keep the head shapes, hair silhouettes, skin colours, sizes and positions of image 1. Each wears a mustard yellow shirt with a plain round dark green collar. Nothing touches between the portraits. The background is one completely flat solid blue colour. No text."
+ },
+ "h_4": {
+  "w": 1280,
+  "h": 288,
+  "seed": 6,
+  "refs": [
+   "guide/h_4.png",
+   "guide/facestyle.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of five separate head-and-shoulder portraits of children in a row, side view facing right. Image 2 shows the painting style to copy, not the faces. Repaint image 1 as five finished hand-painted cartoon portraits in ink and watercolor with an even dark ink outline and visible pigment texture. First from the left: a boy with tan skin, big mop of springy brown curls falling over his forehead, dimpled cheeks, round nose, hazel eyes, cheeky open grin; Second: a girl with light tan skin, long flowing wavy dark brown hair blowing back with a pink flower behind her ear, full lips, long eyelashes, sparkling smile; Third: a boy with copper brown skin, straight shoulder-length black hair held by a pink headband, strong wide cheekbones, wide nose, quiet confident smile; Fourth: a girl with brown skin, tight curly dark hair pulled up into one big fluffy puff on top with a green band, round forehead, small nose, laughing eyes, gap-toothed smile; Fifth: a boy with tan skin, short tight dark brown curls, long oval face, thick eyebrows, long straight nose, light brown eyes, big friendly smile. All of them are about ten years old, charming, natural and dignified, each clearly a different person with an own head shape, eyes, nose and mouth. Keep the head shapes, hair silhouettes, skin colours, sizes and positions of image 1. Each wears a mustard yellow shirt with a plain round dark green collar. Nothing touches between the portraits. The background is one completely flat solid blue colour. No text."
+ },
+ "h_5": {
+  "w": 1280,
+  "h": 288,
+  "seed": 6,
+  "refs": [
+   "guide/h_5.png",
+   "guide/facestyle.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of five separate head-and-shoulder portraits of children in a row, side view facing right. Image 2 shows the painting style to copy, not the faces. Repaint image 1 as five finished hand-painted cartoon portraits in ink and watercolor with an even dark ink outline and visible pigment texture. First from the left: a girl with golden olive skin, a huge cloud of loose dark brown curls around her head, red headband, heart-shaped face, bright eyes, joyful open smile; Second: a wiry boy with brown skin, shaved black hair, big ears, very thick eyebrows, wide mouth with a mischievous smirk, bright eyes; Third: a girl with light olive skin, wavy dark auburn hair in a high ponytail with a red band, long eyelashes, green-brown eyes, slightly curved nose, determined smile; Fourth: a tall boy with light tan skin, curly golden brown hair short at the sides, green eyes, freckles, dimple in his chin, relaxed open smile; Fifth: a sturdy boy with light tan skin, round face, short spiky dark hair combed forwards, small moustache of chocolate milk, squinting happy eyes, huge laugh. All of them are about ten years old, charming, natural and dignified, each clearly a different person with an own head shape, eyes, nose and mouth. Keep the head shapes, hair silhouettes, skin colours, sizes and positions of image 1. Each wears a mustard yellow shirt with a plain round dark green collar. Nothing touches between the portraits. The background is one completely flat solid blue colour. No text."
+ },
+ "h_6": {
+  "w": 1280,
+  "h": 288,
+  "seed": 6,
+  "refs": [
+   "guide/h_6.png",
+   "guide/facestyle.png"
+  ],
+  "prompt": "Image 1 is a rough colour-block plan of five separate head-and-shoulder portraits of children in a row, side view facing right. Image 2 shows the painting style to copy, not the faces. Repaint image 1 as five finished hand-painted cartoon portraits in ink and watercolor with an even dark ink outline and visible pigment texture. First from the left: a small lively boy with tan skin and big sticking-out ears, short tousled reddish brown hair, thick eyebrows, small round button nose, freckles, a wide happy grin; Second: a sturdy boy with warm beige skin and a wide friendly face, short spiky black hair with loose uneven spikes standing up, straight eyebrows, small flat round nose, dark brown eyes, big cheerful open laugh; Third: a girl with olive skin wearing a neat smooth cream white sports headscarf that covers all her hair, her ears and her whole neck down to the shirt collar, only her face shows, oval face, big brown eyes, dark eyebrows, warm confident open smile; Fourth: a lively boy with brown skin, thick wavy jet black hair in a high quiff, bushy eyebrows, a broad softly rounded nose of exactly the same brown as his face, huge laughing open mouth; Fifth: a sturdy ten year old boy with light tan skin and a smooth clean child's face without any beard or moustache, round face, short spiky dark brown hair combed forwards, small round nose, squinting happy eyes, huge open laugh. All of them are about ten years old, charming, natural and dignified, each clearly a different person with an own head shape, eyes, nose and mouth. Keep the head shapes, hair silhouettes, skin colours, sizes and positions of image 1. Each wears a mustard yellow shirt with a plain round dark green collar. Nothing touches between the portraits. The background is one completely flat solid blue colour. No text."
+ },
+ "v_clouds": {
+  "w": 1792,
+  "h": 448,
+  "seed": 5,
+  "refs": [
+   "guide/vt_clouds.png",
+   "guide/vstyle.png"
+  ],
+  "prompt": "Image 1 is a rough plan. Image 2 shows the painting style to copy: hand-painted watercolor and ink on rough paper with visible pigment blooms and fine dark ink outlines. Repaint image 1 as a finished watercolor and ink illustration of a football pitch flying high in the sky above the clouds. Behind the low coloured boards the spectators watch from the wicker baskets of many big striped hot-air balloons, cheering and waving, soft white cumulus clouds under and between them, bright turquoise morning sky. Every spectator is different, with a warm friendly cartoon face, dot eyes and an open smile. Keep exactly the position of the white goal with its net, the white pitch lines, the coloured boards and the grass bands of image 1, and the places of all big shapes. Side view. No players, no ball, no text, no letters."
+ },
+ "v_harbour": {
+  "w": 1792,
+  "h": 448,
+  "seed": 5,
+  "refs": [
+   "guide/vt_harbour.png",
+   "guide/vstyle.png"
+  ],
+  "prompt": "Image 1 is a rough plan. Image 2 shows the painting style to copy: hand-painted watercolor and ink on rough paper with visible pigment blooms and fine dark ink outlines. Repaint image 1 as a finished watercolor and ink illustration of a football pitch floating in an old harbour at golden sunset. Behind the low coloured boards the spectators stand crowded in wooden fishing boats and sailing boats with patched sails, cheering, bunting between the masts, calm sea with golden reflections, a red and white lighthouse and a small town on the right. Every spectator is different, with a warm friendly cartoon face, dot eyes and an open smile. Keep exactly the position of the white goal with its net, the white pitch lines, the coloured boards and the grass bands of image 1, and the places of all big shapes. Side view. No players, no ball, no text, no letters."
+ },
+ "v_roof": {
+  "w": 1792,
+  "h": 448,
+  "seed": 5,
+  "refs": [
+   "guide/vt_roof.png",
+   "guide/vstyle.png"
+  ],
+  "prompt": "Image 1 is a rough plan. Image 2 shows the painting style to copy: hand-painted watercolor and ink on rough paper with visible pigment blooms and fine dark ink outlines. Repaint image 1 as a finished watercolor and ink illustration of a football pitch on a city rooftop at night. Behind the low coloured boards the spectators cheer from the lit balconies of old apartment houses with laundry hanging below the railings, strings of warm light bulbs across the sky, a crescent moon, a wooden water tower and glowing windows of the city on the right, deep indigo and violet night with warm yellow lamp light. Every spectator is different, with a warm friendly cartoon face, dot eyes and an open smile. Keep exactly the position of the white goal with its net, the white pitch lines, the coloured boards and the grass bands of image 1, and the places of all big shapes. Side view. No players, no ball, no text, no letters."
  }
 }

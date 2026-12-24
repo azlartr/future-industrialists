@@ -1,12 +1,7 @@
 /* Everything painted: loading the pictures, giving each team its colour, and wet-paint blobs made in code. */
-export const KITS = [
-  { id: 'lemon', n: 'الليمون', c: '#e0a51c', d: '#8a5a10', s: null, trim: null },
-  { id: 'berry', n: 'التوت', c: '#3d63b8', d: '#22366e', s: '#efe6d2', trim: '#f4ecd8' },
-  { id: 'pomegranate', n: 'الرمان', c: '#c8322f', d: '#7a1a1f', s: '#2f3c5c', trim: '#f4ecd8' },
-  { id: 'orange', n: 'البرتقال', c: '#ec6f22', d: '#93400f', s: '#3a3440', trim: '#3a3440' },
-  { id: 'grape', n: 'العنب', c: '#8247a8', d: '#4b2468', s: '#e9dcc0', trim: '#f0c23c' },
-  { id: 'coconut', n: 'جوز الهند', c: '#f1ead9', d: '#5b4636', s: '#5b4636', trim: '#8a5a3a' }
-];
+import { TEAMS, PATTERN, SHORTS, UNIT, OX, OY, pen } from './teams.js';
+import { FRAMES } from './frames.js';
+export const KITS = TEAMS;
 export const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 export const css = (h, a) => { const c = rgb(h); return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
 export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -32,38 +27,57 @@ export function blob(w, h, color, { seed = 3, rough = 1, rim = 1, alpha = 1, sha
 }
 export function grain(w, h) { const c = canvas(w, h), x = c.getContext('2d'), d = x.createImageData(w, h), R = seeded(7); for (let i = 0; i < w * h; i++) { const v = 232 + R() * 23; d.data[i * 4] = v; d.data[i * 4 + 1] = v; d.data[i * 4 + 2] = v - 3; d.data[i * 4 + 3] = 255; } x.putImageData(d, 0, 0); return c; }
 
-/* The children are painted once in yellow; other teams get their colour by moving only the shirt, trim and shorts pigments. */
-const LEM = rgb('#dca22c');
-export function dress(img, kit, size, green, hair) {
-  const c = canvas(size, size), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, size, size); const D = x.getImageData(0, 0, size, size), d = D.data; let x0 = size, y0 = size, x1 = 0, y1 = 0;
-  const sh = rgb(kit.c), st = kit.s && rgb(kit.s), tr = kit.trim && rgb(kit.trim), pale = kit.id === 'coconut', dk = rgb(kit.d), gk = sh.map((v, i) => v * .4 + dk[i] * .6);   // keepers wear a deeper shade of their team's colour
- 
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 3] < 8) continue; const px = (i >> 2) % size, py = (i >> 2) / size | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; if (!kit.s && !green) continue;
-    const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), s = mx ? (mx - mn) / mx : 0; if (mx < 46 || s < .12) continue; const e = mx - mn; let h = mx === r ? (g - b) / e : mx === g ? 2 + (b - r) / e : 4 + (r - g) / e; h *= 60; if (h < 0) h += 360;
-    const put = (t, k, w) => { const f = v => v > 1 ? 255 - (255 - v * 255) * 0 : v, q = Math.max(0, k); for (let j = 0; j < 3; j++) { let v = t[j] * q; if (q > 1) v = t[j] + (255 - t[j]) * Math.min(1, (q - 1) * .9); d[i + j] = d[i + j] * (1 - w) + Math.min(255, v) * w; } };
-    const lum = (r * .3 + g * .59 + b * .11);
-    // the other side are different children: the girl is dark haired there, the boy fair
-    if (hair === 'girl' && h > 9 && h < 30 && s > .56) { put([92, 55, 44], Math.pow(lum / 112, 1.15), Math.min(1, (s - .56) / .08)); continue; }
-    if (hair === 'boy' && (h < 34 || h > 325) && s > .12 && s < .48 && mx > 34 && mx < 160) { put([222, 160, 78], Math.pow(lum / 104, .72), Math.min(1, (mx - 34) / 20) * Math.min(1, (160 - mx) / 14)); continue; }
-    if (!green && h > 31 && h < 60 && s > .5) { const w = Math.min(1, (h - 31) / 4) * Math.min(1, (s - .5) / .1); put(sh, Math.pow(lum / 164, pale ? .55 : .85), w); }
-    else if (h > 95 && h < 168 && s > .3) { if (green) { put(gk, Math.pow(lum / 118, .8), Math.min(1, (s - .3) / .1)); continue; } put(tr || sh, Math.pow(lum / 92, .8), Math.min(1, (s - .3) / .1)); }
-    else if (h >= 155 && h < 215 && s > .13 && st && !green) put(st, Math.pow(lum / 128, .8), Math.min(1, (s - .13) / .08));
+/* The children are painted once in plain yellow. A team's kit is laid on afterwards: the pigment of the shirt, trim, shorts
+   and socks is found by its hue and replaced, and the pattern hangs on the line from collar to hem, so it leans with the body. */
+const sheet = (w, h, f, seed) => { const c = canvas(w, h), x = c.getContext('2d', { willReadFrequently: true }); f(x, pen(x, seeded(seed))); return x.getImageData(0, 0, w, h).data; };
+const cloth = {}; const fabric = kit => cloth[kit.id] ||= { shirt: PATTERN[kit.id] && sheet(300, 300, PATTERN[kit.id], 17), shorts: SHORTS[kit.id] && sheet(120, 120, SHORTS[kit.id], 23) };
+export function dress(img, fr, kit, size, green, light) {
+  const [sx, sy, sw, sh0, fx, fy, ax, ay, bx, by] = fr, M = FRAMES.size, z = size / M, W = Math.max(1, Math.ceil(sw * z)), H = Math.max(1, Math.ceil(sh0 * z)), c = canvas(W, H), x = c.getContext('2d', { willReadFrequently: true });
+  x.imageSmoothingQuality = 'high'; x.drawImage(img, sx, sy, sw, sh0, 0, 0, sw * z, sh0 * z); const D = x.getImageData(0, 0, W, H), d = D.data, { shirt, shorts } = fabric(kit);
+  const Sh = rgb(kit.c), st = rgb(kit.s), tr = rgb(kit.trim), so = rgb(kit.k), gk = rgb(kit.g), dk = rgb(kit.d), dark = dk.map((v, i) => v * .72 + 46 * .28);
+  const X0 = ax * size - fx * z, Y0 = ay * size - fy * z, ux = (bx - ax) * size, uy = (by - ay) * size, l2 = ux * ux + uy * uy || 1, t = [0, 0, 0];
+  const put = (i, q, w) => { for (let j = 0; j < 3; j++) { let v = t[j] * q; if (q > 1) v = t[j] + (255 - t[j]) * Math.min(1, (q - 1) * .75); d[i + j] = d[i + j] * (1 - w) + Math.min(255, v) * w; } };
+  const from = a => { t[0] = a[0]; t[1] = a[1]; t[2] = a[2]; };
+  for (let i = 0, n = 0; i < d.length; i += 4, n++) {
+    if (d[i + 3] < 8) continue; const r = d[i], g = d[i + 1], b = d[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b), s = mx ? (mx - mn) / mx : 0; if (mx < 46 || s < .12) continue; const e = mx - mn; let h = mx === r ? (g - b) / e : mx === g ? 2 + (b - r) / e : 4 + (r - g) / e; h *= 60; if (h < 0) h += 360;
+    const lum = r * .3 + g * .59 + b * .11, py = n / W | 0, px = n - py * W;
+    // along the ink lines the picture format thins the colour out: there the place on the body decides, not the strength of the colour
+    const at = s < .5 && h > 38 && h < 186 ? ((px - X0) * ux + (py - Y0) * uy) / l2 : 0, thin = at > (green ? -.06 : .02) && at < 1.12;
+    if (!green && h > 31 && h < 95 && (s > .5 && h < 62 || thin && h > 40 && s > .2)) {
+      if (shirt) { const qx = px - X0, qy = py - Y0, u = (qx * ux + qy * uy) / l2, v = (qx * uy - qy * ux) / l2, a = OX + v * UNIT | 0, k = OY + u * UNIT | 0, m = ((k < 0 ? 0 : k > 299 ? 299 : k) * 300 + (a < 0 ? 0 : a > 299 ? 299 : a)) * 4; t[0] = shirt[m]; t[1] = shirt[m + 1]; t[2] = shirt[m + 2]; } else from(Sh);
+      put(i, Math.pow(lum / 168, .72), Math.min(1, (h - 31) / 4) * (thin ? Math.min(1, (s - .2) / .1) : Math.min(1, (s - .5) / .1))); }
+    else if (green && thin && h > 72 && h < 186 && s > .09) { from(gk); put(i, Math.pow(lum / 118, .8), Math.min(1, (s - .09) / .08)); }
+    else if (h > 95 && h < 168 && s > .3) { from(green ? gk : tr); put(i, Math.pow(lum / (green ? 118 : 92), .8), Math.min(1, (s - .3) / .1)); }
+    else if (!green && h >= 155 && h < 215 && s > .13) { if (shorts) { const qx = px - X0, qy = py - Y0, u = (qx * ux + qy * uy) / l2, v = (qx * uy - qy * ux) / l2, a = ((v * UNIT | 0) % 120 + 120) % 120, k = ((u * UNIT | 0) % 120 + 120) % 120, m = (k * 120 + a) * 4; t[0] = shorts[m]; t[1] = shorts[m + 1]; t[2] = shorts[m + 2]; } else from(st); put(i, Math.pow(lum / 132, .75), Math.min(1, (s - .13) / .08)); }
+    else if (h > 288 && h < 322 && s > .34) { from(so); put(i, Math.pow(lum / 134, .8), Math.min(1, (s - .34) / .14)); }
+    else if (h >= 322 && h < 345 && s > .5 && lum < 96) { from(dark); put(i, lum / 60, .5); }
   }
   x.putImageData(D, 0, 0);
-  // warm light from above, a cool wash below, so everyone stands in the same sun
-  x.globalCompositeOperation = 'source-atop'; const q = x.createLinearGradient(size * .25, size * .9, size * .7, size * .1); q.addColorStop(0, 'rgba(38,52,86,.24)'); q.addColorStop(.5, 'rgba(90,80,60,.04)'); q.addColorStop(1, 'rgba(255,222,130,.16)'); x.fillStyle = q; x.fillRect(0, 0, size, size);
-  const w = x1 - x0 + 3, H = y1 - y0 + 3, o = canvas(Math.max(1, w), Math.max(1, H)); o.getContext('2d').drawImage(c, -x0 + 1, -y0 + 1); return { c: o, x: (x0 - 1) / size, y: (y0 - 1) / size, w: w / size, h: H / size };
+  // the light of the stadium falls from above, a cool wash lies below, so everyone stands in the same sun
+  x.globalCompositeOperation = 'source-atop'; const q = x.createLinearGradient(W * .15, H, W * .8, 0); q.addColorStop(0, light?.cool || 'rgba(38,52,86,.24)'); q.addColorStop(.5, 'rgba(90,80,60,.04)'); q.addColorStop(1, light?.warm || 'rgba(255,222,130,.16)'); x.fillStyle = q; x.fillRect(0, 0, W, H);
+  return { c, x: fx / M, y: fy / M, w: W / size, h: H / size };
 }
-const BODY = ['run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'run6', 'run7', 'kick1', 'kick3', 'kick4', 'kick5', 'joy0', 'joy1', 'joy2', 'idle', 'slide', 'trip', 'sad'], KEEP = ['kidle', 'kstep', 'kjump', 'kdive', 'kcatch', 'run0', 'run2', 'run4', 'run6', 'kick1', 'kick3', 'kick5', 'joy1', 'sad'];
-export const CAST = ['keeper', 'boy', 'girl', 'jad'];
-const raw = {};
-export async function loadCast(tick) {
-  const jobs = []; for (const c of CAST) for (const f of c === 'keeper' ? KEEP : BODY) jobs.push(load(`img/${c}/${f}.webp`).then(i => { if (i) (raw[c] ||= {})[f] = i; tick(); })); await Promise.all(jobs);
+/* a shirt on its own, for choosing a team */
+export function jersey(kit, w) {
+  const c = canvas(w, w), x = c.getContext('2d'), k = w / 120, t = canvas(300, 300), y = t.getContext('2d'), R = seeded(17); PATTERN[kit.id](y, pen(y, R)); x.scale(k, k); x.lineJoin = 'round';
+  const body = new Path2D('M43 17 C50 25 70 25 77 17 L93 24 L112 50 L96 61 L89 52 L90 106 C72 111 48 111 30 106 L31 52 L24 61 L8 50 L27 24 Z'); x.save(); x.clip(body); x.drawImage(t, 60, 38, 180, 232, 6, 10, 108, 102); const g = x.createLinearGradient(20, 20, 100, 110); g.addColorStop(0, 'rgba(255,250,225,.30)'); g.addColorStop(.5, 'rgba(255,250,225,0)'); g.addColorStop(1, 'rgba(38,30,60,.30)'); x.fillStyle = g; x.fillRect(0, 0, 120, 120);
+  x.strokeStyle = kit.trim; x.lineWidth = 7; for (const p of ['M109 47 L96 58', 'M11 47 L24 58']) x.stroke(new Path2D(p)); x.restore(); x.strokeStyle = kit.trim; x.lineWidth = 5; x.stroke(new Path2D('M44 19 C51 27 69 27 76 19')); x.strokeStyle = '#2b2226'; x.lineWidth = 2.8; x.stroke(body); x.lineWidth = 2; x.stroke(new Path2D('M31 53 C32 47 32 43 31 39 M89 53 C88 47 88 43 89 39')); return c;
 }
-export const castCount = KEEP.length + 3 * BODY.length;
-const FALL = { kidle: 'idle', kstep: 'run2', kjump: 'joy1', kdive: 'slide', kcatch: 'idle', idle: 'run2', sad: 'run2', trip: 'run0', slide: 'kick3' };
-export function wardrobe(kit, size, team) {
-  const out = {}; for (const c of CAST) { const src = raw[c] || raw.boy, o = out[c] = {}, keep = c === 'keeper'; for (const f of keep ? [...KEEP, 'idle'] : BODY) { const i = src[f] || src[FALL[f]] || raw.boy[f] || raw.boy[FALL[f]] || raw.boy.run2; o[f] = dress(i, kit, size, keep && !!raw.keeper, team ? c : ''); } } return out;
+const BODY = ['run0', 'run1', 'run2', 'run3', 'run4', 'run5', 'run6', 'run7', 'kick1', 'kick3', 'kick4', 'kick5', 'joy0', 'joy1', 'cheer', 'idle', 'slide', 'trip', 'sad'], KEEP = ['kidle', 'kjump', 'kdive', 'kcatch', 'run0', 'run2', 'run4', 'run6', 'kick1', 'kick3', 'kick5', 'joy1', 'idle', 'sad'];
+const raw = {}, wait = {};
+export const loadKid = c => wait[c] ||= load(`img/kids/${c}.webp`).then(i => { if (i) raw[c] = i; else delete wait[c]; return i; });
+export const loadTeam = k => Promise.all(KITS[k].kids.map(q => loadKid(q[0])));
+// a picture that is missing is replaced by the nearest one of the same child, never by another child
+const FALL = { kidle: 'run2', kjump: 'kidle', kdive: 'kick5', kcatch: 'kidle', idle: 'kidle', cheer: 'joy1', joy1: 'joy0', joy0: 'run2', sad: 'idle', trip: 'run0', slide: 'kick3', kick4: 'kick3', run2: 'run0' };
+const own = (src, f) => { while (f && !src[f]) f = f === 'joy1' && src.kjump ? 'kjump' : FALL[f]; return src[f]; };
+/* a team's clothes: each picture is dressed when it is first wanted, and `sew` does the rest a little at a time so nothing stutters */
+let todo = [];
+export function wardrobe(kit, size, light) {
+  const out = {}; kit.kids.forEach(([c], n) => { const src = FRAMES[c], o = out[c] = {}; if (!raw[c] || !src) return; for (const f of n ? BODY : KEEP) { const i = own(src, f); if (!i) continue; const make = () => { const v = still(dress(raw[c], i, kit, size, !n, light)); Object.defineProperty(o, f, { value: v }); return v; }; Object.defineProperty(o, f, { configurable: true, enumerable: true, get: make }); todo.push([o, f]); } }); return out;
 }
-export const picture = (c, f) => raw[c]?.[f] || raw.boy?.[f];
+export function sew(ms) { const end = performance.now() + ms; while (todo.length && performance.now() < end) { const [o, f] = todo.shift(); o[f]; } return todo.length; }
+export const drop = out => { const s = new Set(Object.values(out)); todo = todo.filter(t => !s.has(t[0])); };
+const still = p => { const c = canvas(p.c.width, p.c.height); c.getContext('2d').drawImage(p.c, 0, 0); p.c = c; return p; };
+/* the five of a team standing in their kit, from one small picture per team */
+const face = {}; export const loadFaces = () => Promise.all(KITS.map(k => load(`img/teams/${k.id}.webp`).then(i => { if (i) face[k.id] = i; })));
+export function portrait(kit, size) { const F = FRAMES.teams[kit.id]; return kit.kids.map((_, n) => face[kit.id] && F && F[n] ? dress(face[kit.id], F[n], kit, size, !n) : null); }

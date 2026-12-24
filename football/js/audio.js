@@ -3,7 +3,7 @@ let A = null, out, sfx, mus, noise, bed, bedF, ex = .15, on = true, halted = fal
 const T = () => A.currentTime, rnd = (a, b) => a + Math.random() * (b - a);
 export function unlock() {
   if (A) { if (A.state === 'suspended' && !halted) A.resume(); return; } const K = window.AudioContext || window.webkitAudioContext; if (!K) return; A = new K();
-  const c = A.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; out = A.createGain(); out.gain.value = on ? .8 : 0; out.connect(c); c.connect(A.destination); sfx = A.createGain(); sfx.connect(out); mus = A.createGain(); mus.gain.value = .5; mus.connect(out);
+  const c = A.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; out = A.createGain(); out.gain.value = on ? .8 : 0; out.connect(c); c.connect(A.destination); sfx = A.createGain(); sfx.connect(out); mus = A.createGain(); mus.gain.value = .85; mus.connect(out);
   noise = A.createBuffer(1, A.sampleRate * 3, A.sampleRate); const d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * .96 + w * .16; d[i] = w * .5 + b; }
   bed = A.createGain(); bed.gain.value = 0; const s = A.createBufferSource(); s.buffer = noise; s.loop = true; s.playbackRate.value = .8; bedF = A.createBiquadFilter(); bedF.type = 'bandpass'; bedF.frequency.value = 560; bedF.Q.value = .9; s.connect(bedF); bedF.connect(bed); bed.connect(out); s.start(); setInterval(tick, 45);
 }

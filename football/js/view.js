@@ -1,7 +1,7 @@
 /* Draws one moment of a match: the painted stadium, the children, the ball, wet paint. The stadium picture is half a
    pitch; the other half is its mirror image. Perspective numbers are the ones the picture was planned with. */
 import { P } from './sim.js';
-import { blob, grain, canvas, css, rgb, seeded, KITS } from './art.js';
+import { blob, grain, canvas, seeded } from './art.js';
 const HZ = -161.5, HC = 5.04, F = 3045, SN = 167.8, X0 = 83, HALF = 1668, { L, D, G0, G1, GH } = P;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t);
 export const SC = z => 1 / (1 / SN + z / F);
@@ -9,10 +9,18 @@ export class View {
   constructor(cv, pano, ball) {
     this.cv = cv; this.x = cv.getContext('2d', { alpha: false }); this.pano = pano; this.ballImg = ball; this.cam = 0; this.zoom = 1; this.fx = []; this.stains = []; this.t = 0; this.cheer = 0; this.shake = 0; this.trail = []; this.paint = 1; this.grain = grain(256, 256);
     const s = this.shadow = canvas(128, 40), q = s.getContext('2d'); q.scale(1, 40 / 128); const g = q.createRadialGradient(64, 64, 10, 64, 64, 62); g.addColorStop(0, 'rgba(18,44,44,.62)'); g.addColorStop(.7, 'rgba(18,48,46,.5)'); g.addColorStop(.86, 'rgba(14,40,42,.55)'); g.addColorStop(1, 'rgba(18,48,46,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128);
-    const p = this.sketch = canvas(pano.width / 2 | 0, pano.height / 2 | 0), y = p.getContext('2d'); y.filter = 'grayscale(1) contrast(1.5) brightness(1.55)'; y.drawImage(pano, 0, 0, p.width, p.height); y.filter = 'none'; y.globalAlpha = .45; y.fillStyle = '#f7f1e3'; y.fillRect(0, 0, p.width, p.height);
+    this.place(pano, { id: 'grass', rays: 1 });
     this.dots = {}; this.resize();
   }
-  resize() { const r = this.cv.getBoundingClientRect(), k = Math.min(window.devicePixelRatio || 1, 2, 1080 / Math.max(1, r.height)); this.cv.width = Math.max(2, Math.round(r.width * k)); this.cv.height = Math.max(2, Math.round(r.height * k)); this.H = 720; this.W = 720 * this.cv.width / this.cv.height; this.k = this.cv.height / 720; }
+  /* another stadium: its picture, the pale pencil sketch it is painted over at the start, and what moves in the crowd */
+  place(pano, venue) {
+    this.pano = pano; this.venue = venue; this.pale = null;
+    this.stains = []; this.sway = 0;
+  }
+  get sketch() {
+    if (this.pale) return this.pale; const pano = this.pano, p = this.pale = canvas(pano.width / 2 | 0, pano.height / 2 | 0), y = p.getContext('2d'); y.filter = this.venue.id === 'roof' ? 'grayscale(1) contrast(1.2) brightness(2.1)' : 'grayscale(1) contrast(1.5) brightness(1.55)'; y.drawImage(pano, 0, 0, p.width, p.height); y.filter = 'none'; y.globalAlpha = .45; y.fillStyle = '#f7f1e3'; y.fillRect(0, 0, p.width, p.height); return p;
+  }
+  resize() { const r = this.cv.getBoundingClientRect(); this.css = Math.max(.2, r.height / 720); const k = Math.min(window.devicePixelRatio || 1, 2, 1080 / Math.max(1, r.height)); this.cv.width = Math.max(2, Math.round(r.width * k)); this.cv.height = Math.max(2, Math.round(r.height * k)); this.H = 720; this.W = 720 * this.cv.width / this.cv.height; this.k = this.cv.height / 720; }
   kits(a, b) { this.kit = [a, b]; this.splat = [a, b].map((k, i) => [0, 1, 2].map(j => blob(420, 420, k.c, { seed: 11 + i * 7 + j, shape: 'splat', drops: 26 }))); this.stains = []; this.drop = {}; for (const k of [a, b]) for (const c of [k.c, k.d]) this.drop[c] = [0, 1, 2].map(j => blob(56, 56, c, { seed: 60 + j, rough: 1.2 })); }
   pr(x, z, y = 0) { const s = SC(z); return [x * s, HZ + HC * s - y * s, s]; }
 
@@ -21,9 +29,9 @@ export class View {
   /* s: snapshot {ps:[...], b, ctrl, mate, charge}, dt: seconds since the last picture */
   draw(s, dt, o = {}) {
     const x = this.x, W = this.W, H = this.H; this.t += dt; const b = s.b, bp = this.pr(b.x, b.z), focus = o.focus ? this.pr(o.focus.x, o.focus.z)[0] : bp[0] + clamp((b.vx || 0) * 16, -110, 110) + (o.off || 0) * W;
-    const Z = o.zoom || 1; this.zoom += (Z - this.zoom) * (1 - Math.exp(-dt * 4)); const lim = Math.max(0, HALF - 6 - W / 2 / this.zoom); this.cam += (clamp(focus, -lim, lim) - this.cam) * (o.snap ? 1 : 1 - Math.exp(-dt * (o.fast || 3.4))); this.cam = clamp(this.cam, -lim, lim);
-    this.shake *= Math.exp(-dt * 7); const sx = Math.sin(this.t * 71) * this.shake, sy = Math.cos(this.t * 63) * this.shake; const fy = o.focus ? clamp(this.pr(o.focus.x, o.focus.z)[1] - 185, H / 2 / this.zoom, H - H / 2 / this.zoom) : H * .56, cy = mix(H / 2, clamp(fy, H / 2 / this.zoom, H - H / 2 / this.zoom), clamp((this.zoom - 1) * 6, 0, 1));
-    x.setTransform(this.k * this.zoom, 0, 0, this.k * this.zoom, this.cv.width / 2 + (sx - this.cam * this.zoom) * this.k, this.cv.height / 2 + (sy - cy * this.zoom) * this.k); x.imageSmoothingQuality = 'high'; this.cy = cy;
+    const Z = (o.zoom || 1); this.zoom += (Z - this.zoom) * (1 - Math.exp(-dt * 4)); const lim = Math.max(0, HALF - 6 - W / 2 / this.zoom); this.cam += (clamp(focus, -lim, lim) - this.cam) * (o.snap ? 1 : 1 - Math.exp(-dt * (o.fast || 3.4))); this.cam = clamp(this.cam, -lim, lim);
+    this.shake *= Math.exp(-dt * 7); this.sway += ((o.sway || 0) - this.sway) * Math.min(1, dt * 3); const sx = Math.sin(this.t * 71) * this.shake, sy = Math.cos(this.t * 63) * this.shake; const fy = o.focus ? clamp(this.pr(o.focus.x, o.focus.z)[1] - 185, H / 2 / this.zoom, H - H / 2 / this.zoom) : H * .56, cy = mix(H / 2, clamp(fy, H / 2 / this.zoom, H - H / 2 / this.zoom), clamp((this.zoom - 1) * 6, 0, 1));
+    x.setTransform(this.k * this.zoom, 0, 0, this.k * this.zoom, this.cv.width / 2 + (sx - this.cam * this.zoom) * this.k, this.cv.height / 2 + (sy - cy * this.zoom) * this.k); if (Math.abs(this.sway) > .01) { const f = 1 + Math.abs(this.sway) * .021; x.translate(this.cam, cy); x.rotate(this.sway * .0125); x.scale(f, f); x.translate(-this.cam, -cy); } x.imageSmoothingQuality = 'high'; this.cy = cy;
     if (this.paint < 1) { this.picture(this.sketch); this.wash(); } else this.picture(this.pano);
     if (this.cheer > 0) { this.cheer -= dt; this.wave(); }
     for (const q of this.stains) { x.save(); const al = Math.min(1, (this.t - q.t) * 3) * q.a, g = Math.min(1, .55 + (this.t - q.t) * 1.6); x.translate(q.x, q.y); x.scale(q.w * g, q.h * g); x.rotate(q.r); x.globalAlpha = al * .72; x.drawImage(q.c, -.5, -.5, 1, 1); x.globalCompositeOperation = 'multiply'; x.globalAlpha = al * .4; x.drawImage(q.c, -.5, -.5, 1, 1); x.restore(); }
@@ -32,31 +40,44 @@ export class View {
     for (const p of s.ps) this.shade(p.x, p.z, .37 * (1 - Math.min(.5, p.y * .5)) * (p.f === 'slide' || p.f === 'trip' || p.f === 'kdive' ? 1.6 : 1), .9 - Math.min(.5, p.y * .4)); this.shade(b.x, b.z, .15 * (1 + Math.min(.5, b.y * .25)), .95 - Math.min(.6, b.y * .22));
     if (s.ctrl) this.ring(s.ctrl, s); if (s.mate) this.target(s.mate);
     this.ribbon(); const list = [...s.ps.map(p => [p.z, 0, p]), [b.held ? b.z - .3 : b.z - .02, 1, b], [G0 + .01, 2, null]].sort((a, c) => c[0] - a[0]); for (const [, k, p] of list) k === 0 ? this.figure(p) : k === 1 ? this.football(b) : this.sideNet(b);
-    if (s.ctrl) this.pointer(s.ctrl, s); this.effects(dt);
-    x.setTransform(this.k, 0, 0, this.k, 0, 0); this.rays(); if (o.frame) this.frame(o.frame);
+    if (s.ctrl) this.pointer(s.ctrl, s); if (this.names > 0) { this.names -= dt; this.tags(s); } this.effects(dt);
+    x.setTransform(this.k, 0, 0, this.k, 0, 0); this.rays(); if (this.venue.mist) this.mist(); if (o.frame) this.frame(o.frame);
     x.globalCompositeOperation = 'multiply'; x.fillStyle = this.gp ||= x.createPattern(this.grain, 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
   }
   shade(X, Z, r, a) { const [x, y, s] = this.pr(X, Z), w = r * s * 2; this.x.save(); this.x.globalCompositeOperation = 'multiply'; this.x.globalAlpha = a; this.x.drawImage(this.shadow, x - w / 2 - w * .06, y - w * .13, w, w * .27); this.x.restore(); }
+  /* who is who: names under the children for the first moments of a match */
+  tags(s) {
+    const x = this.x; x.save(); x.globalAlpha = Math.min(1, this.names / .5) * clamp((this.paint - .45) * 3, 0, 1); x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.lineJoin = 'round';
+    for (const p of s.ps) { const [X, Y, k] = this.pr(p.x, p.z), n = this.who[p.t][p.i], h = Math.max(k * .19, 13 / this.css); x.font = `700 ${h}px Marhey`; x.lineWidth = h * .34; x.strokeStyle = '#fbf6e9'; x.strokeText(n, X, Y + k * .1 + h * .7); x.fillStyle = this.ink2[p.t]; x.fillText(n, X, Y + k * .1 + h * .7); } x.restore();
+  }
   figure(p) {
-    const f = this.dress[p.t][p.c]; let i = f[p.f] || f.idle || f.kidle; const x = this.x, [X, Y, s] = this.pr(p.x, p.z, p.y), S = 1.55 * s * (p.f === 'joy1' || p.f === 'joy2' ? 1.08 : 1) * (p.c === 'keeper' ? 1.05 : 1); x.save(); x.translate(X, Y); x.scale(p.face * (p.sx || 1), p.sy || 1); if (p.rot) { x.translate(0, -S * .38); x.rotate(p.rot); x.translate(0, S * .38); } if (p.a !== undefined) x.globalAlpha = p.a; x.drawImage(i.c, (i.x - .47) * S, (i.y - .911) * S, i.w * S, i.h * S); x.restore();
+    const f = this.dress[p.t][p.c]; let i = f?.[p.f] || f?.idle; if (!i) return; const x = this.x, [X, Y, s] = this.pr(p.x, p.z, p.y), S = 1.55 * s * (p.f === 'joy1' || p.f === 'kjump' ? 1.04 : 1) ; x.save(); x.translate(X, Y); x.scale(p.face * (p.sx || 1), p.sy || 1); if (p.rot) { x.translate(0, -S * .38); x.rotate(p.rot); x.translate(0, S * .38); } if (p.a !== undefined) x.globalAlpha = p.a; x.drawImage(i.c, (i.x - .47) * S, (i.y - .911) * S, i.w * S, i.h * S); x.restore();
   }
   football(b) { const x = this.x, [X, Y, s] = this.pr(b.x, b.z, b.y - P.R), r = P.R * s * 1.04; x.save(); x.translate(X, Y - r); x.rotate(b.a % 6.2832); x.drawImage(this.ballImg, -r, -r, 2 * r, 2 * r); x.rotate(-(b.a % 6.2832)); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(96,92,132,.34)'; x.beginPath(); x.arc(0, 0, r * .97, 0, 7); x.arc(r * .34, -r * .36, r * .98, 0, 7, true); x.fill('evenodd'); x.restore(); }
   /* an inked ring under the player you control, with the sprint left in the legs drawn as its length */
-  ring(p) { const x = this.x, [X, Y, s] = this.pr(p.x, p.z), r = .46 * s; x.save(); x.translate(X, Y - 2); x.scale(1, .34); x.lineCap = 'round'; x.lineWidth = 7; x.strokeStyle = 'rgba(255,250,235,.55)'; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); x.lineWidth = 8.5; x.strokeStyle = this.kit[p.t].id === 'coconut' ? '#5b4636' : this.kit[p.t].c; x.beginPath(); x.arc(0, 0, r, Math.PI / 2 - Math.PI * p.stam, Math.PI / 2 + Math.PI * p.stam); x.stroke(); x.restore(); }
+  ring(p) { const x = this.x, [X, Y, s] = this.pr(p.x, p.z), r = .46 * s; x.save(); x.translate(X, Y - 2); x.scale(1, .34); x.lineCap = 'round'; x.lineWidth = 7; x.strokeStyle = 'rgba(255,250,235,.55)'; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); x.lineWidth = 8.5; x.strokeStyle = this.mark1(p.t); x.beginPath(); x.arc(0, 0, r, Math.PI / 2 - Math.PI * p.stam, Math.PI / 2 + Math.PI * p.stam); x.stroke(); x.restore(); }
+  mark1(t) { const k = this.kit[t]; return k.id === 'coconut' ? '#7a5236' : k.c; }
   target(p) { const x = this.x, [X, Y, s] = this.pr(p.x, p.z); x.save(); x.translate(X, Y - 2); x.scale(1, .34); x.rotate(this.t * 1.4); x.setLineDash([15, 13]); x.lineWidth = 5.5; x.strokeStyle = 'rgba(255,250,235,.95)'; x.beginPath(); x.arc(0, 0, .42 * s, 0, 7); x.stroke(); x.restore(); }
   pointer(p, s) {
     const x = this.x, [X, Y, k] = this.pr(p.x, p.z, p.y), y = Y - 1.42 * k + Math.sin(this.t * 5) * 3; x.save(); x.translate(X, y);
     if (s.charge >= 0) {   // the brush presses harder the longer you hold
       const w = 96, c = s.charge, hot = s.ink >= 1; x.lineCap = 'round'; x.lineWidth = 15; x.strokeStyle = 'rgba(38,28,30,.8)'; x.beginPath(); x.moveTo(-w / 2, 0); x.lineTo(w / 2, 0); x.stroke(); x.lineWidth = 10; x.strokeStyle = '#fbf4e2'; x.stroke(); if (hot) { x.strokeStyle = 'rgba(200,50,47,.45)'; x.lineWidth = 3; x.beginPath(); x.moveTo(-w / 2 + w * .7, -9); x.lineTo(-w / 2 + w * .7, 9); x.stroke(); }
-      x.fillStyle = hot && c >= .7 ? (Math.sin(this.t * 30) > 0 ? '#ffd34d' : this.kit[p.t].c) : c > .94 ? '#c8322f' : this.kit[p.t].id === 'coconut' ? '#5b4636' : this.kit[p.t].c; x.beginPath(); x.moveTo(-w / 2, -1.5); x.lineTo(-w / 2 + w * c, -1.5 - 4.5 * c); x.arc(-w / 2 + w * c, 0, 1.5 + 4.5 * c, -1.57, 1.57); x.lineTo(-w / 2, 1.5); x.fill();
+      x.fillStyle = hot && c >= .7 ? (Math.sin(this.t * 30) > 0 ? '#ffd34d' : this.kit[p.t].c) : c > .94 ? '#c8322f' : this.mark1(p.t); x.beginPath(); x.moveTo(-w / 2, -1.5); x.lineTo(-w / 2 + w * c, -1.5 - 4.5 * c); x.arc(-w / 2 + w * c, 0, 1.5 + 4.5 * c, -1.57, 1.57); x.lineTo(-w / 2, 1.5); x.fill();
     } else { x.fillStyle = '#2b2226'; x.beginPath(); x.moveTo(-13, -13); x.quadraticCurveTo(0, -17, 13, -13); x.quadraticCurveTo(6, -2, 0, 5); x.quadraticCurveTo(-6, -2, -13, -13); x.fill(); x.fillStyle = this.kit[p.t].c; x.beginPath(); x.moveTo(-8, -11); x.quadraticCurveTo(0, -13.5, 8, -11); x.quadraticCurveTo(4, -3, 0, 1); x.quadraticCurveTo(-4, -3, -8, -11); x.fill(); } x.restore();
   }
   /* the near side of the net and the near post stand in front of a ball that is in the goal */
   sideNet(b) { const c = this.pano.width / 1792, x = this.x, m = b.x < 0 ? -1 : 1; if (Math.abs(b.x) < L - 1.6) return; x.save(); x.scale(m, 1); const clip = (pts, a) => { x.save(); x.globalAlpha = a; x.beginPath(); pts.forEach(p => x.lineTo(p[0] - X0, p[1])); x.closePath(); x.clip(); x.drawImage(this.pano, 1400 * c, 190 * c, 220 * c, 380 * c, 1400 - X0, 190, 220, 380); x.restore(); }; if (b.net) clip([[1427, 272], [1508, 274], [1599, 558], [1427, 558]], .38); clip([[1412, 262], [1428, 262], [1428, 559], [1412, 559]], 1); x.restore(); }
   bulge(b) { const g = b.hit = (b.hit ?? this.t), u = this.t - g; if (u > .9) return; const e = Math.exp(-u * 5) * Math.cos(u * 20), x = this.x, m = Math.sign(b.x), [X, Y] = this.pr(m * (L + .8), clamp(b.z, G0, G1), Math.min(1.4, b.y + .2)), k = this.pano.width / 1792, r = 70; x.save(); x.beginPath(); x.ellipse(X, Y, r, r * .9, 0, 0, 7); x.clip(); x.translate(X, Y); x.scale(1 + e * .16, 1 + e * .16); x.translate(-X + m * e * 9, -Y); this.picture(this.pano); x.restore(); }
-  wave() { const x = this.x, k = this.pano.width / 1792, a = Math.min(1, this.cheer) * 9, w = 26, vis = this.W / 2 / this.zoom; for (const m of [1, -1]) { x.save(); x.scale(m, 1); for (let u = 0; u < 915; u += w) { const X = u; if (Math.abs(m * X - this.cam) > vis + w) continue; const dy = Math.max(0, Math.sin(this.t * 9 - u * .022 * m)) * a; x.drawImage(this.pano, (X0 + X) * k, 100 * k, w * k, 212 * k, X, 100 - dy, w + .6, 212 + dy); } x.restore(); } }
+  wave() { if (this.venue.still) return; const x = this.x, k = this.pano.width / 1792, a = Math.min(1, this.cheer) * (this.venue.id === 'grass' ? 9 : 5), w = 26, vis = this.W / 2 / this.zoom; for (const m of [1, -1]) { x.save(); x.scale(m, 1); for (let u = 0; u < 915; u += w) { const X = u; if (Math.abs(m * X - this.cam) > vis + w) continue; const dy = Math.max(0, Math.sin(this.t * 9 - u * .022 * m)) * a; x.drawImage(this.pano, (X0 + X) * k, 100 * k, w * k, 212 * k, X, 100 - dy, w + .6, 212 + dy); } x.restore(); } }
   wash() { const x = this.x, p = sm(clamp(this.paint, 0, 1)), R = seeded(9); x.save(); x.beginPath(); for (let j = 0; j < 7; j++) { const X = this.cam + (R() - .5) * this.W * .9, Y = R() * 720, r = p * (260 + R() * 520) * 1.25; x.moveTo(X + r, Y); for (let i = 1; i <= 26; i++) { const a = i / 26 * 6.2832, q = r * (1 + Math.sin(a * 5 + j) * .06 + Math.sin(a * 11 + j * 2) * .035 + Math.sin(a * 23 + j) * .015); x.lineTo(X + Math.cos(a) * q, Y + Math.sin(a) * q); } } x.clip(); this.picture(this.pano); x.restore(); }
-  rays() { const x = this.x, t = this.t; x.save(); x.globalCompositeOperation = 'screen'; x.translate(this.W + 60 - this.cam * .05, -70); x.rotate(2.32); for (let i = 0; i < 6; i++) { const a = .085 + .05 * Math.sin(t * .9 + i * 1.9), y = -170 + i * 66, h = x.createLinearGradient(0, 0, 940, 0); h.addColorStop(0, `rgba(255,216,120,${a * 1.5})`); h.addColorStop(1, 'rgba(255,190,80,0)'); x.fillStyle = h; x.beginPath(); x.moveTo(0, y); x.lineTo(1000, y * 1.35 - 16); x.lineTo(1000, y * 1.35 + 30 + i * 3); x.lineTo(0, y + 15 + i % 3 * 8); x.fill(); } x.restore(); }
+  rays() { const x = this.x, t = this.t; if (!this.venue.rays) return this.bulbs(); const V = this.venue.rays; x.save(); x.globalCompositeOperation = 'screen'; x.translate(this.W + 60 - this.cam * .05, -70); x.rotate(2.32); for (let i = 0; i < 6; i++) { const a = V * (.085 + .05 * Math.sin(t * .9 + i * 1.9)), y = -170 + i * 66, h = x.createLinearGradient(0, 0, 940, 0); h.addColorStop(0, `rgba(255,216,120,${a * 1.5})`); h.addColorStop(1, 'rgba(255,190,80,0)'); x.fillStyle = h; x.beginPath(); x.moveTo(0, y); x.lineTo(1000, y * 1.35 - 16); x.lineTo(1000, y * 1.35 + 30 + i * 3); x.lineTo(0, y + 15 + i % 3 * 8); x.fill(); } x.restore(); }
+  /* up in the clouds a few of them drift past in front of the pitch */
+  mist() {
+    const x = this.x, W = this.W; this.puffs ||= [0, 1, 2].map(j => { const c = canvas(520, 220), y = c.getContext('2d'), R = seeded(31 + j); for (let i = 0; i < 15; i++) { const u = i / 14, r = 30 + 62 * Math.sin(u * 3.14) * (.6 + R() * .5), X = 60 + u * 400, Y = 150 - r * .45 + R() * 20, g = y.createRadialGradient(X, Y - r * .2, r * .3, X, Y, r); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(.72, 'rgba(250,252,255,.32)'); g.addColorStop(1, 'rgba(226,238,248,0)'); y.fillStyle = g; y.fillRect(X - r, Y - r, 2 * r, 2 * r); } return c; });
+    for (let i = 0; i < 5; i++) { const w = 380 + i % 3 * 90, X = ((i * 437 + this.t * (13 + i * 4) - this.cam * 1.22) % (W + 700) + W + 700) % (W + 700) - 520, Y = i < 3 ? 622 + i * 16 : 4 + i * 9; x.globalAlpha = i < 3 ? .8 : .5; x.drawImage(this.puffs[i % 3], X, Y, w, w * .42); } x.globalAlpha = 1;
+  }
+  /* night on the roofs: the lamps breathe instead of the sun */
+  bulbs() { const x = this.x, t = this.t; x.save(); x.globalCompositeOperation = 'screen'; for (let i = 0; i < 5; i++) { const X = ((i * 460 - this.cam * .96) % 2300 + 2300) % 2300 - 200, a = .16 + .05 * Math.sin(t * 1.3 + i * 2.1), g = x.createRadialGradient(X, 40, 4, X, 60, 330); g.addColorStop(0, `rgba(255,214,120,${a})`); g.addColorStop(1, 'rgba(255,190,80,0)'); x.fillStyle = g; x.fillRect(X - 340, -20, 680, 420); } x.restore(); }
   frame(a) { const x = this.x, W = this.W, H = 720, m = 22 * a; x.save(); x.strokeStyle = '#fbf5e6'; x.lineWidth = m * 2; x.strokeRect(0, 0, W, H); x.strokeStyle = 'rgba(43,34,38,.85)'; x.lineWidth = 2.6; x.lineJoin = 'round'; const R = seeded(5); x.beginPath(); for (const [p, q, X, Y] of [[m, m, W - m, m], [W - m, m, W - m, H - m], [W - m, H - m, m, H - m], [m, H - m, m, m]]) { x.moveTo(p, q); for (let i = 1; i <= 14; i++) x.lineTo(mix(p, X, i / 14) + (R() - .5) * 3, mix(q, Y, i / 14) + (R() - .5) * 3); } x.stroke(); x.restore(); }
 
   /* ---- paint that flies ---- */
@@ -79,16 +100,16 @@ export class View {
 
 /* which drawing shows what a player is doing */
 export function pose(p, t, held) {
-  const a = p.act, v = Math.hypot(p.vx, p.vz), o = { t: p.t, i: p.i, c: ['keeper', 'jad', 'girl', 'boy'][p.i], x: p.x, z: p.z, y: p.y, face: p.face, stam: p.stam, f: 'idle' }, k = p.i === 0;
+  const a = p.act, v = Math.hypot(p.vx, p.vz), o = { t: p.t, i: p.i, c: p.c, x: p.x, z: p.z, y: p.y, face: p.face, stam: p.stam, f: 'idle' }, k = p.i === 0;
   if (a) {
     if (a.k === 'kick') o.f = a.t < .1 ? 'kick1' : a.t < .22 ? 'kick3' : a.t < .33 && !k ? 'kick4' : 'kick5';
     else if (a.k === 'slide') { o.f = a.t < .55 ? 'slide' : 'idle'; }
     else if (a.k === 'trip') o.f = a.t < .62 ? 'trip' : 'sad'; else if (a.k === 'sad') { o.f = 'sad'; o.sy = 1 + Math.sin(t * 2 + p.i) * .008; }
-    else if (a.k === 'joy') { const u = (a.t * 1.25 + p.i * .21) % 1; if (k) { o.f = u < .3 ? 'kidle' : 'joy1'; } else o.f = u < .2 ? 'joy0' : u < .6 ? 'joy1' : 'joy2'; if (u > .2) { const w = (u - .2) / .8; o.y = .34 * 4 * w * (1 - w); } }
-    else if (a.k === 'dive') { if (a.t > .74) o.f = 'kstep'; else { o.f = 'kdive'; const g = p.face, near = a.s < 0; o.face = near ? g * -1 : g; const up = clamp(1 - a.t / .3, 0, 1) * .5; o.rot = (near ? .42 : -.42) + (near ? -up : -up * .4); if (a.t > .5) o.rot *= 1 - (a.t - .5) / .24; } }
+    else if (a.k === 'joy') { const u = (a.t * 1.25 + p.i * .21) % 1; if (k) { o.f = u < .3 ? 'kidle' : 'kjump'; } else o.f = u < .2 ? 'joy0' : p.i & 1 ? 'joy1' : 'cheer'; if (u > .2) { const w = (u - .2) / .8; o.y = .34 * 4 * w * (1 - w); } }
+    else if (a.k === 'dive') { if (a.t > .74) o.f = 'kidle'; else { o.f = 'kdive'; const g = p.face, near = a.s < 0; o.face = near ? g * -1 : g; const up = clamp(1 - a.t / .3, 0, 1) * .5; o.rot = (near ? .42 : -.42) + (near ? -up : -up * .4); if (a.t > .5) o.rot *= 1 - (a.t - .5) / .24; } }
     else if (a.k === 'jump') o.f = a.t < .7 ? 'kjump' : 'kidle'; else if (a.k === 'catch') o.f = 'kcatch';
   } else if (k && held) o.f = 'kcatch';
   else if (v > (k ? 1.5 : .55)) { const i = Math.floor(p.ph * 8) % 8; o.f = 'run' + (k ? i & 6 : i); }
-  else if (k) { o.f = v > .3 && Math.floor(p.ph * 6) % 2 ? 'kstep' : 'kidle'; o.sy = 1 + Math.sin(t * 5) * .012; } else { o.f = 'idle'; o.sy = 1 + Math.sin(t * 3.4 + p.i * 1.7 + p.t) * .011; }
+  else if (k) { o.f = v > .4 ? 'run' + (Math.floor(p.ph * 8) % 8 & 6) : 'kidle'; o.sy = 1 + Math.sin(t * 5) * .012; } else { o.f = 'idle'; o.sy = 1 + Math.sin(t * 3.4 + p.i * 1.7 + p.t) * .011; }
   return o;
 }

@@ -29,12 +29,15 @@ def swing(a,m,ph,X0,ln,amp):                                     # the short pon
     for x in range(120,X0):
         u=(X0-x)/ln; dy=amp*u*math.sin(ph-u*1.6); i=int(math.floor(dy)); f=dy-i; mf=m[:,x].astype(float); b[:,x]=np.roll(a[:,x],i,0)*(1-f)+np.roll(a[:,x],i+1,0)*f; q[:,x]=(np.roll(mf,i)*(1-f)+np.roll(mf,i+1)*f)>.5
     return b,q
+FREE=dict(j1=(303,214),j2=(303,214))        # leaps: the head is gone already, the arms are above the collar
 def body(frame,k):
-    a=load(frame); dx,dy,sc=find(a); bx,by=COL['boy'][0]+dx,COL['boy'][1]+dy; o=a.copy()
-    cut=np.interp(xx[0],[0,bx-40,bx-27,bx-20,bx,bx+14,bx+20,bx+44,640],[by-14,by-10,by-10,by-6,by,by-2,by+1,by+1,by-8]); o[yy<cut[None,:]]=BL
-    h=hsv(o); hh,s,v=h[...,0]*360/255,h[...,1]/255,h[...,2]/255; red=((hh<14)|(hh>344))&(s>.5)&(v>.4)&(yy>300); lab,n=label(red); sz=np.bincount(lab.ravel()); sz[0]=0; core=sz[lab]>260; near=binary_dilation(core,iterations=9)
+    a=load(frame); o=a.copy(); free=frame in FREE
+    if free: bx,by=FREE[frame]
+    else: dx,dy,sc=find(a); bx,by=COL['boy'][0]+dx,COL['boy'][1]+dy
+    cut=np.interp(xx[0],[0,bx-40,bx-27,bx-20,bx,bx+14,bx+20,bx+44,640],[by-14,by-10,by-10,by-6,by,by-2,by+1,by+1,by-8]); o[(yy<cut[None,:])&(not free)]=BL
+    h=hsv(o); hh,s,v=h[...,0]*360/255,h[...,1]/255,h[...,2]/255; red=((hh<14)|(hh>344))&(s>.5)&(v>.4)&(yy>(440 if frame=='joy0' else 300)); lab,n=label(red); sz=np.bincount(lab.ravel()); sz[0]=0; core=sz[lab]>260; near=binary_dilation(core,iterations=9)
     if k.get('skin'):
-        pink=(hh<37)|(hh>345); sk=pink&(s>.085)&(s<.68)&(v>.5)&(yy>by-4)&~near&~((hh>31)&(s>.5)); lab,n=label(sk); sz=np.bincount(lab.ravel()); sz[0]=0; w=gaussian_filter((sz[lab]>60).astype(np.float32),.8)[...,None]
+        pink=(hh<37)|(hh>345); sk=pink&(s>.085)&(s<.68)&(v>.5)&((yy>by-4)|free)&~near&~((hh>31)&(s>.5)); lab,n=label(sk); sz=np.bincount(lab.ravel()); sz[0]=0; w=gaussian_filter((sz[lab]>60).astype(np.float32),.8)[...,None]
         o=o*(1-w)+np.clip(np.array(k['skin'])*(o.mean(2)/220)[...,None]**1.35,0,255)*w
     if k.get('shoe'):
         q=near&((hh<24)|(hh>338))&(s>.2)&(v>.32); w=gaussian_filter(q.astype(np.float32),.7)[...,None]; o=o*(1-w)+np.clip(np.array(k['shoe'])*((o*[.5,.3,.2]).sum(2)/134)[...,None],0,255)*w

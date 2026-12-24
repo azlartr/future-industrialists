@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>ملعب الألوان</title>
-<meta name="claude:search" content="لعبة كرة قدم للأطفال والكبار مرسومة بالألوان المائية. تختار لون فريقك وتلعب مباراة من شوطين ضد الجهاز، ثلاثة لاعبين وحارس لكل فريق. تعمل بلوحة المفاتيح واللمس ويد التحكم.">
+<meta name="claude:search" content="لعبة كرة قدم للأطفال والكبار مرسومة بالألوان المائية. ثمانية فرق بأربعين لاعباً مختلفاً وأربعة ملاعب، وتلعب مباراة من شوطين ضد الجهاز، أربعة لاعبين وحارس لكل فريق. تعمل بلوحة المفاتيح واللمس ويد التحكم.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="css/game.css">
 </head>
@@ -30,11 +30,19 @@
   </div>
 
   <section id="menu" class="sheet" hidden>
-    <h1>ملعب الألوان</h1>
-    <div class="row"><h2>لون فريقك</h2><div class="pans" id="pa" role="radiogroup" aria-label="لون فريقك"></div></div>
-    <div class="row"><h2>لون الخصم</h2><div class="pans" id="pb" role="radiogroup" aria-label="لون الخصم"></div></div>
-    <div class="row"><h2>قوة الخصم</h2><div class="lv" id="lv" role="radiogroup" aria-label="قوة الخصم"><button data-l="0">خفيف</button><button data-l="1">متوسط</button><button data-l="2">قوي</button></div></div>
-    <div class="go"><button class="cta" id="bplay"><span>يلا نلعب</span></button><button class="txt" id="bhow">كيف ألعب؟</button></div>
+    <div class="step" id="m1">
+      <h1>ملعب الألوان</h1>
+      <h2 id="lpa">اختر فريقك</h2>
+      <div class="shirts" id="pa" role="radiogroup" aria-labelledby="lpa"></div>
+      <div class="five" id="five" aria-live="polite"></div>
+      <div class="go"><button class="cta" id="bnext"><span>التالي</span></button><button class="txt" id="bhow">كيف ألعب؟</button></div>
+    </div>
+    <div class="step" id="m2" hidden>
+      <div class="row"><h2 id="lpb">الخصم</h2><div class="shirts sm" id="pb" role="radiogroup" aria-labelledby="lpb"></div></div>
+      <div class="row"><h2 id="lpv">الملعب</h2><div class="places" id="pv" role="radiogroup" aria-labelledby="lpv"></div><p class="note" id="vd" aria-live="polite"></p></div>
+      <div class="row"><h2 id="llv">قوة الخصم</h2><div class="lv" id="lv" role="radiogroup" aria-labelledby="llv"><button data-l="0">خفيف</button><button data-l="1">متوسط</button><button data-l="2">قوي</button></div></div>
+      <div class="go"><button class="cta" id="bplay"><span>يلا نلعب</span></button><button class="txt" id="bback">غيّر فريقي</button></div>
+    </div>
   </section>
 
   <section id="how" class="card" hidden>
