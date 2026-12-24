@@ -1,7 +1,7 @@
 // the shoot button must always answer: hold it a moment with the ball at the player's feet, let go, and see what became of it
-import { Sim } from '../js/sim.js'; const R = {}, odd = [];
-for (let n = 0; n < 1200; n++) { const s = new Sim({ user: 0, level: n % 3, half: 60 }); s.start(); let k = 0; while (s.phase !== 'play' && k++ < 900) s.step(1 / 60); for (k = 0; k < 60 + n % 200; k++) s.step(1 / 60); if (s.phase !== 'play') { R.skip = (R.skip || 0) + 1; continue; }
-  const m = s.teams[0].ps[1 + n % 4]; s.ball.o = m; s.ball.recv = null; s.ball.y = .2; s.ctrl = m; m.act = null; m.x = -6 + n % 13; m.z = 1.5 + n % 7; s.ev.length = 0; const q = s.teams[0].st.shots, i = s.in; i.b = i.bd = true; const hold = 5 + n % 40, seen = [];
+import { Sim, P } from '../js/sim.js'; const R = {}, odd = [];
+for (let n = 0; n < 1200; n++) { const s = new Sim({ user: 0, level: n % 3, half: 90 }); s.start(); let k = 0; while (s.phase !== 'play' && k++ < 900) s.step(1 / 60); for (k = 0; k < 60 + n % 200; k++) s.step(1 / 60); if (s.phase !== 'play') { R.skip = (R.skip || 0) + 1; continue; }
+  const m = s.teams[0].ps[1 + n % 4]; s.ball.o = m; s.ball.recv = null; s.ball.y = .2; s.ctrl = m; m.act = null; m.x = -9 + n % 19; m.z = 1.5 + n % 14; s.ev.length = 0; const q = s.teams[0].st.shots, i = s.in; i.b = i.bd = true; const hold = 5 + n % 40, seen = [];
   const dt = n % 5 ? 1 / 60 : 1 / 25; let shot = false; for (k = 0; k < hold + 60; k++) { if (k === hold) { i.b = false; i.bu = true; } s.step(dt); i.bd = false; if (k >= hold) i.bu = false; for (const e of s.ev) seen.push(e.k + (e.p ? e.p.t : '')); s.ev.length = 0; if (s.teams[0].st.shots > q) { shot = true; break; } if (s.phase !== 'play') break; }
   const r = shot ? 'shot' : seen.includes('tackle1') ? 'tackled' : s.phase !== 'play' ? 'ball dead: ' + s.phase : 'nothing'; R[r] = (R[r] || 0) + 1; if (r === 'nothing') odd.push([n, hold, seen.join(','), s.ball.o && [s.ball.o.t, s.ball.o.i]]); }
 console.log(R); console.log(odd.slice(0, 8).map(o => JSON.stringify(o)).join('\n'));

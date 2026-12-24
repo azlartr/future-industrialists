@@ -13,8 +13,8 @@ for t,five in TEAMS.items():
     if ims and new(f'game/img/teams/{t}.webp',*[f'sheets/{n}.webp' for n in five if os.path.exists(f'sheets/{n}.webp')],'kids.py'): S=Image.new('RGBA',(X,max(i.height for i,_ in ims)),(0,0,0,0)); [S.paste(i,(x,0)) for i,x in ims]; S.save(f'game/img/teams/{t}.webp',quality=84,method=4)
     T.append(f'    {t}: '+json.dumps(R,separators=(',',':')))
 open('game/js/frames.js','w').write('/* made by tools/frames.py: for each child and pose the place on the sheet (x, y, w, h), its offset in the frame, the collar, the hem and the half width of the shirt */\nexport const FRAMES = { size: 400,\n'+',\n'.join(O)+',\n  teams: {\n'+',\n'.join(T)+' } };\n')
-for v,src in dict(grass='out/wide_grass.png',harbour='out/wide_harbour.png',clouds='out/wide_clouds.png',roof='out/wide_roof.png').items():
+for v,src in dict(grass='out/stage_grass.png',harbour='out/stage_harbour.png',clouds='out/stage_clouds.png',roof='out/stage_roof.png').items():
     if not os.path.exists(src): miss.append(v); continue
     if not new(f'game/img/places/{v}-s.webp',src): continue
-    im=Image.open(src).convert('RGB'); im.save(f'game/img/places/{v}.webp',quality=88,method=6); im.crop((1008,60,1978,620)).resize((320,185),Image.LANCZOS).save(f'game/img/places/{v}-s.webp',quality=82)
+    im=Image.open(src).convert('RGB'); im.save(f'game/img/places/{v}.webp',quality=88,method=6); im.crop((560,30,1824,760)).resize((320,185),Image.LANCZOS).save(f'game/img/places/{v}-s.webp',quality=82)
 print('missing',miss,sum(os.path.getsize(f) for f in glob.glob('game/img/kids/*.webp'))//1024,'KB kids',sum(os.path.getsize(f) for f in glob.glob('game/img/teams/*.webp'))//1024,'KB teams')

@@ -1,30 +1,71 @@
-/* All sound is made here: kicks, whistle, net, a breathing crowd, and a small plucked tune. */
-let A = null, out, sfx, mus, noise, bed, bedF, ex = .15, on = true, halted = false, beat = 0, next = 0, mode = '';
-const T = () => A.currentTime, rnd = (a, b) => a + Math.random() * (b - a);
+/* Sound: real recordings (snd/, all public domain, sources in snd/CREDITS.txt). One sheet of short sounds, crowds that
+   swell with the play, the air of each stadium, and a tune in the menu only. Nothing here is needed to play: a sound
+   that has not arrived yet is simply skipped. */
+const FX = {   // on the sheet: [starts at, lasts], several takes of each so that nothing repeats exactly
+  kick: [[0.1, 0.302], [0.452, 0.302], [0.8041, 0.302], [1.1561, 0.302]],
+  shot: [[1.5082, 0.422], [1.9802, 0.422], [2.4522, 0.422]],
+  touch: [[2.9243, 0.162], [3.1363, 0.162], [3.3484, 0.162]],
+  bounce: [[3.5604, 0.242], [3.8524, 0.242]],
+  whistle: [[4.1445, 1.19], [5.3845, 2.4]],
+  post: [[7.8345, 1.1362], [9.0207, 0.5465]],
+  net: [[9.6172, 0.6], [10.2672, 0.6667]],
+  tackle: [[10.9839, 0.46], [11.4939, 0.52]],
+  slide: [[12.0639, 0.87]],
+  save: [[12.9839, 0.302], [13.3359, 0.242]],
+  splash: [[13.628, 1.85]],
+  charge: [[15.528, 1.0]],
+  drop: [[16.578, 0.85]],
+  step: [[17.478, 0.17], [17.698, 0.17], [17.918, 0.17], [18.138, 0.17]],
+  note: [[18.358, 1.6]],
+  ui: [[20.008, 0.122]]
+};
+const AIR = { grass: .16, harbour: .5, clouds: .6, roof: .7 };
+const LONG = ['bed', 'hype', 'goal0', 'goal1', 'aww', 'ooh', 'clap'], buf = {}, raw = {}, loops = {}, last = {};
+let A = null, out, sfx, air, mus, on = true, halted = false, mode = '', place = '', ex = 0, tense = 0, shift = 0, side = 0;
+const T = () => A.currentTime, rnd = (a, b) => a + Math.random() * (b - a), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+
+/* files are fetched early and unpacked once the player has touched the page (browsers allow sound only then) */
+const get = n => raw[n] ||= fetch(`snd/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).catch(() => null);
+async function ready(n) { if (buf[n] || !A) return buf[n]; const d = await get(n); if (!d || buf[n]) return buf[n]; try { buf[n] = await new Promise((y, x) => A.decodeAudioData(d.slice(0), y, x)); raw[n] = null; } catch { return null; } if (n === 'fx') { const c = buf.fx.getChannelData(0), m = Math.min(c.length, buf.fx.sampleRate * .3); let i = 0; while (i < m && Math.abs(c[i]) < .3) i++; shift = i < m ? i / buf.fx.sampleRate - .1 : 0; } return buf[n]; }   // the sheet opens with a tick at 0.1 s: where it lands tells how much silence this browser's decoder adds
+export function preload() { get('fx'); LONG.forEach(get); }
 export function unlock() {
-  if (A) { if (A.state === 'suspended' && !halted) A.resume(); return; } const K = window.AudioContext || window.webkitAudioContext; if (!K) return; A = new K();
-  const c = A.createDynamicsCompressor(); c.threshold.value = -14; c.ratio.value = 5; out = A.createGain(); out.gain.value = on ? .8 : 0; out.connect(c); c.connect(A.destination); sfx = A.createGain(); sfx.connect(out); mus = A.createGain(); mus.gain.value = .85; mus.connect(out);
-  noise = A.createBuffer(1, A.sampleRate * 3, A.sampleRate); const d = noise.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { const w = Math.random() * 2 - 1; b = b * .96 + w * .16; d[i] = w * .5 + b; }
-  bed = A.createGain(); bed.gain.value = 0; const s = A.createBufferSource(); s.buffer = noise; s.loop = true; s.playbackRate.value = .8; bedF = A.createBiquadFilter(); bedF.type = 'bandpass'; bedF.frequency.value = 560; bedF.Q.value = .9; s.connect(bedF); bedF.connect(bed); bed.connect(out); s.start(); setInterval(tick, 45);
+  if (A) { if (A.state === 'suspended' && !halted) A.resume(); return; } const K = window.AudioContext || window.webkitAudioContext; if (!K) return; A = new K({ latencyHint: 'interactive' });
+  const c = A.createDynamicsCompressor(); c.threshold.value = -10; c.ratio.value = 6; c.attack.value = .004; c.release.value = .18; out = A.createGain(); out.gain.value = on ? .8 : 0; const lim = A.createDynamicsCompressor(); lim.threshold.value = -6; lim.knee.value = 3; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .09; const fin = A.createGain(); fin.gain.value = .8; out.connect(c); c.connect(lim); lim.connect(fin); fin.connect(A.destination);
+  sfx = A.createGain(); sfx.gain.value = 1.4; sfx.connect(out); air = A.createGain(); air.connect(out); mus = A.createGain(); mus.gain.value = 0; mus.connect(out);
+  ready('fx'); LONG.forEach(ready); if (mode === 'menu') ready('menu'); if (place) ready(place); setInterval(tick, 80);
 }
 export const setSound = v => { on = v; if (A) out.gain.setTargetAtTime(v ? .8 : 0, T(), .05); };
 export const suspend = v => { halted = v; if (A) v ? A.suspend() : A.resume(); };
-const env = (g, t, a, p, d) => { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(p, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); };
-function tone(f0, f1, d, v = .3, type = 'sine', t = T(), dst = sfx, a = .004) { const o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); env(g, t, a, v, d); o.connect(g); g.connect(dst); o.start(t); o.stop(t + d + a + .05); }
-function hiss(f0, f1, d, v = .3, q = 1, type = 'bandpass', t = T(), a = .005, dst = sfx) { const s = A.createBufferSource(), f = A.createBiquadFilter(), g = A.createGain(); s.buffer = noise; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + d); env(g, t, a, v, d); s.connect(f); f.connect(g); g.connect(dst); s.start(t, Math.random() * 2); s.stop(t + d + a + .05); }
+
+/* one take from the sheet; never the same take twice running */
+function shot(n, v = 1, rate = 1, t = 0, pan = side) {
+  const L = FX[n], b = buf.fx; if (!L || !b) return; let i = Math.random() * L.length | 0; if (L.length > 1 && i === last[n]) i = (i + 1) % L.length; last[n] = i; const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g); let e = g; if (A.createStereoPanner && Math.abs(pan) > .03) { e = A.createStereoPanner(); e.pan.value = clamp(pan, -.7, .7); g.connect(e); } e.connect(sfx); s.start(T() + t, Math.max(0, L[i][0] + shift - .002), L[i][1]);
+}
+function piece(n, v = 1, rate = 1, t = 0) { const b = buf[n]; if (!b) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; s.playbackRate.value = rate; g.gain.value = v; s.connect(g); g.connect(air); s.start(T() + t); }
+/* a recording that never ends: the next round fades in over the end of the last one */
+function endless(n, dst, vol, X = 2) {
+  const b = buf[n]; let l = loops[n]; if (!b) return; if (!l) { l = loops[n] = { g: A.createGain(), next: T(), first: true }; l.g.gain.value = 0; l.g.connect(dst); } l.g.gain.setTargetAtTime(vol, T(), .35);
+  if (vol < .001) { if (l.src && T() > l.off) { l.src.stop(); l.src = null; l.next = 0; l.first = true; } return; } l.off = T() + 3;
+  if (T() > l.next - .4) { const t = Math.max(T() + .02, l.next), s = A.createBufferSource(), g = A.createGain(), a = l.first ? Math.random() * (b.duration - 3 * X) * (n === 'menu' ? 0 : 1) : 0, d = b.duration - a; s.buffer = b; s.connect(g); g.connect(l.g); g.gain.setValueAtTime(l.first ? 1 : 0, t); if (!l.first) g.gain.linearRampToValueAtTime(1, t + X); g.gain.setValueAtTime(1, t + d - X); g.gain.linearRampToValueAtTime(0, t + d); s.start(t, a); l.src = s; l.first = false; l.next = t + d - X; }
+}
 const S = {
-  kick: (v = .6) => { tone(170 + v * 60, 48, .13, .35 + v * .4); hiss(1800, 500, .05, .2 + v * .3, .8); }, touch: () => tone(150, 70, .06, .12), bounce: (v = .5) => tone(130, 60, .08, .08 + v * .1),
-  whistle: (n = 1) => { for (let i = 0; i < n; i++) { const t = T() + i * .34, d = i === n - 1 && n > 1 ? .7 : .26, o = A.createOscillator(), l = A.createOscillator(), lg = A.createGain(), g = A.createGain(); o.type = 'square'; o.frequency.value = 2350; l.frequency.value = 32; lg.gain.value = 110; l.connect(lg); lg.connect(o.frequency); env(g, t, .015, .07, d); o.connect(g); g.connect(sfx); o.start(t); l.start(t); o.stop(t + d + .1); l.stop(t + d + .1); } },
-  post: () => { for (const [f, v] of [[520, .3], [1370, .2], [2210, .12]]) tone(f, f * .985, .7, v); }, net: () => hiss(2600, 700, .34, .34, .7, 'bandpass', T(), .02), tackle: () => { hiss(900, 300, .12, .35, .8); tone(120, 60, .1, .3); }, slide: () => hiss(1400, 380, .42, .2, .7, 'bandpass', T(), .04),
-  save: () => { tone(210, 90, .1, .4, 'triangle'); hiss(1200, 500, .09, .3); }, splash: () => { hiss(500, 2400, .3, .4, .8, 'bandpass', T(), .02); for (let i = 0; i < 5; i++) tone(rnd(500, 1100), rnd(900, 1700), .06, .07, 'sine', T() + .08 + i * .05); }, charge: () => hiss(300, 3200, .6, .3, 2, 'bandpass', T(), .2), full: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, .2, .13, 'triangle', T() + i * .07)),
-  ui: () => tone(620, 820, .05, .12, 'triangle'), ok: () => { tone(523, 523, .08, .15, 'triangle'); tone(784, 784, .16, .15, 'triangle', T() + .08); }, roar: (k = 1) => { hiss(420, 1050, 2.4 * k, .8 * k, .7, 'bandpass', T(), .18); hiss(900, 1500, 1.8 * k, .45 * k, .9, 'bandpass', T(), .25); ex = 1; }, ooh: () => { hiss(760, 340, .9, .45, 1.6, 'bandpass', T(), .12); ex = Math.max(ex, .6); }, clap: () => { for (let i = 0; i < 12; i++) hiss(rnd(1200, 2200), 900, .04, .12, 1, 'bandpass', T() + Math.random() * .9); }
+  kick: (v = .5) => shot('kick', .5 + v * .55, rnd(.94, 1.06)), shot: (v = .6) => { shot('shot', .55 + v * .5, rnd(.95, 1.04) - v * .06); if (v > .75) shot('kick', .4, .8); }, touch: () => shot('touch', .55, rnd(.92, 1.1)), bounce: (v = .5) => shot('bounce', .2 + v * .6, rnd(.92, 1.08)), step: (v = .2) => shot('step', v, rnd(.88, 1.12)),
+  whistle: (n = 1) => { if (n < 2) FX.whistle && take('whistle', 0, .55); else { for (let i = 0; i < n - 1; i++) take('whistle', 0, .55, i * .5); take('whistle', 1, .6, (n - 1) * .5); } },
+  post: () => shot('post', .95, rnd(.96, 1.04)), net: () => shot('net', .9, rnd(.94, 1.06), .05), tackle: () => shot('tackle', .85, rnd(.94, 1.06)), slide: () => shot('slide', .3, rnd(.92, 1.08)), save: () => shot('save', 1, rnd(.94, 1.04)),
+  splash: () => { shot('splash', .42, rnd(.95, 1.08), .04); shot('drop', .3, 1, .5); }, charge: () => shot('charge', .8), full: () => [1, 1.26, 1.5, 2].forEach((r, i) => shot('note', .42, r, i * .085, 0)), ui: () => shot('ui', .8, 1, 0, 0), ok: () => { shot('note', .4, 1, 0, 0); shot('note', .4, 1.5, .09, 0); },
+  roar: (k = 1) => { piece('goal' + (last.goal = +!last.goal), 1.05 * k); ex = 1; }, aww: () => { piece('aww', .95); ex = Math.min(ex, .25); }, ooh: (v = 1) => { if (T() - (last.ooh || -9) < 1.6) return; last.ooh = T(); piece('ooh', .85 * v, rnd(.95, 1.05)); ex = Math.max(ex, .55); }, clap: (v = .8) => piece('clap', v, 1, .3)
 };
+function take(n, i, v, t = 0) { const L = FX[n], b = buf.fx; if (!b) return; const s = A.createBufferSource(), g = A.createGain(); s.buffer = b; g.gain.value = v; s.connect(g); g.connect(sfx); s.start(T() + t, Math.max(0, L[i][0] + shift), L[i][1]); }
 export function play(n, ...a) { if (!A || A.state !== 'running') return; try { S[n]?.(...a); } catch { } }
+/* where on the screen the next sounds happen: -1 left, 1 right */
+export const at = v => { side = clamp(v, -1, 1) * .7; };
+/* the crowd: a jolt that dies away, and how dangerous the ball's place is right now (0 to 1) */
 export const crowd = v => { ex = Math.max(ex, v); };
-export const music = m => { mode = m; };
-/* a skipping tune in C, plucked, with a soft bass and brushed off-beats */
-const N = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21], TUNE = [[5, , 4, , 3, , 4, 5, , 7, , 5, 4, , 3, ,], [2, , 3, , 4, , 3, 2, , 1, , 2, 3, , , ,], [5, , 4, , 3, , 4, 5, , 7, , 8, 7, , 5, ,], [4, , 3, , 2, , 1, 2, , 0, , , , , , ,]], BASS = [0, 9, 5, 7], f = n => 261.6 * Math.pow(2, n / 12);
+export const tension = v => { tense = v; };
+/* menu: the tune; match: only the stadium. where: the stadium's own air */
+export const music = (m, where) => { mode = m; if (where) place = where; if (m === 'menu') get('menu'); if (A) { if (m === 'menu') ready('menu'); if (place) ready(place); } };
 function tick() {
-  if (A.state !== 'running') return; const M = mode === 'match', t = T(); ex += ((M ? .16 : .03) - ex) * .014; bed.gain.setTargetAtTime((M ? .09 : .015) + ex * .38 + Math.sin(t * .7) * .012, t, .25); bedF.frequency.setTargetAtTime(520 + ex * 420, t, .3);
-  if (!mode || mode === 'off') return; const st = 60 / (M ? 118 : 104) / 4; if (next < t) next = t + .05; while (next < t + .16) { const i = beat % 16, bar = (beat >> 4) % 4, v = M ? .035 : .12, n = TUNE[bar][i]; if (n !== undefined && !(M && (beat >> 6) % 2)) { tone(f(N[n]), f(N[n]), .28, v, 'triangle', next, mus); tone(f(N[n]) * 2, f(N[n]) * 2, .1, v * .35, 'sine', next, mus); } if (i % 8 === 0) tone(f(BASS[bar] - 24), f(BASS[bar] - 24), .4, M ? .1 : .2, 'triangle', next, mus); if (i % 4 === 2) hiss(5200, 3800, .045, M ? .05 : .08, 1, 'bandpass', next, .004, mus); if (i % 8 === 4) hiss(1700, 1000, .06, M ? .07 : .1, .9, 'bandpass', next, .004, mus); beat++; next += st; }
+  if (A.state !== 'running') return; const M = mode === 'match', menu = mode === 'menu'; ex *= .985; const h = clamp(Math.max(ex, tense * .6), 0, 1);
+  mus.gain.setTargetAtTime(menu ? .5 : 0, T(), menu ? .5 : .25); endless('menu', mus, menu ? 1 : 0, 3); endless('bed', air, M ? .95 + h * .4 : menu ? .16 : 0); endless('hype', air, M ? .06 + h * h * .9 : 0);
+  for (const p of ['grass', 'harbour', 'clouds', 'roof']) if (p === place || loops[p]) endless(p, air, p === place && M ? AIR[p] * (1 - h * .5) : p === place && menu ? AIR[p] * .6 : 0);
 }

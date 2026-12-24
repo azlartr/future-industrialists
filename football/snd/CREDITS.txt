@@ -1,0 +1,46 @@
+The sounds of the game are cut from recordings that their makers gave to the public domain (CC0) on freesound.org.
+Each number is the recording's page: https://freesound.org/s/<number>/
+
+bed1      206003
+bed10     645337
+bed6      634880
+birds     182500
+catch1    632698
+clap1     429149
+clap3     139972
+cloth1    391945
+cloth2    389170
+goal11    449915
+goal12    463492
+goal2     397434
+goal6     182571
+goal7     675109
+goal9     480765
+gr1       396014
+gr2       396013
+gslide    504383
+gulls     537854
+harb      254130
+kal       691805
+kick3     521825
+kick4     515908
+kick5     816823
+net1      813410
+night     494367
+ooh2      619007
+ooh3      870650
+ooh4      264376
+ooh5      612131
+post1     336000
+post2     57918
+run4      781080
+splash1   442773
+splash2   398032
+splat1    495118
+ui2       686544
+wh3       218318
+wind2     697217
+
+menu      "Sunflower Valley" by isaiah658, CC0, opengameart.org
+
+The cutting and mixing is done by art/tools/mksnd.py.

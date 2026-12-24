@@ -509,6 +509,46 @@
   ],
   "prompt": "Image 1 is a rough colour-block plan of a paper puppet's body without a head: the head is a separate piece that is missing on purpose. Image 2 shows the clothes and the painting technique. Repaint image 1 as a finished headless puppet body in hand-painted ink and watercolor with an even dark ink outline and visible pigment texture. Clothes: mustard yellow short-sleeved shirt with green sleeve trim and green collar, faded teal shorts, white socks, red canvas shoes, bare fair-skinned arms and hands. The shirt ends in an empty round collar with nothing above it. Keep exactly the pose, limb angles, size, position and side view of image 1. Exactly two arms and two legs. No head, no face, no ball, no ground, no shadow, no text. The background is one completely flat solid blue colour."
  },
+ "f_clouds": {
+  "w": 1824,
+  "h": 976,
+  "seed": 5,
+  "refs": [
+   "guide/f_clouds.png",
+   "guide/vstyle.png"
+  ],
+  "prompt": "Image 1 is a rough plan. Image 2 shows the painting style to copy: hand-painted watercolor and ink on rough paper with visible pigment blooms, granulation and fine dark ink outlines. Repaint image 1 as a finished, richly coloured watercolor and ink illustration seen from a high side view: a fresh green football pitch with round mowing rings on a floating meadow in the sky, a ragged grassy edge with soft white cumulus clouds and light blue sky behind the goal. Keep exactly the position and shape of every white pitch line, of the white goal with its net on the right and of the corner flags. The white lines are clean and crisp. No people, no players, no ball, no text, no letters."
+ },
+ "f_grass": {
+  "w": 1824,
+  "h": 976,
+  "seed": 5,
+  "refs": [
+   "guide/f_grass.png",
+   "guide/vstyle.png"
+  ],
+  "prompt": "Image 1 is a rough plan. Image 2 shows the painting style to copy: hand-painted watercolor and ink on rough paper with visible pigment blooms, granulation and fine dark ink outlines. Repaint image 1 as a finished, richly coloured watercolor and ink illustration seen from a high side view: a real grass football pitch with neat mown stripes, light and dark green, with a red clay path and a dense hedge of round fruit trees with small red fruits behind the goal, soft morning light. Keep exactly the position and shape of every white pitch line, of the white goal with its net on the right and of the corner flags. The white lines are clean and crisp. No people, no players, no ball, no text, no letters."
+ },
+ "f_harbour": {
+  "w": 1824,
+  "h": 976,
+  "seed": 5,
+  "refs": [
+   "guide/f_harbour.png",
+   "guide/vstyle.png"
+  ],
+  "prompt": "Image 1 is a rough plan. Image 2 shows the painting style to copy: hand-painted watercolor and ink on rough paper with visible pigment blooms, granulation and fine dark ink outlines. Repaint image 1 as a finished, richly coloured watercolor and ink illustration seen from a high side view: a grass football pitch with a chequered mowing pattern laid on a big wooden pier in a harbour at golden sunset, warm wooden planks around the grass, mooring posts, turquoise sea with golden reflections and two small rowing boats behind the goal. Keep exactly the position and shape of every white pitch line, of the white goal with its net on the right and of the corner flags. The white lines are clean and crisp. No people, no players, no ball, no text, no letters."
+ },
+ "f_roof": {
+  "w": 1824,
+  "h": 976,
+  "seed": 5,
+  "refs": [
+   "guide/f_roof.png",
+   "guide/vstyle.png"
+  ],
+  "prompt": "Image 1 is a rough plan. Image 2 shows the painting style to copy: hand-painted watercolor and ink on rough paper with visible pigment blooms, granulation and fine dark ink outlines. Repaint image 1 as a finished, richly coloured watercolor and ink illustration seen from a high side view: a painted street football court on a city rooftop at night, deep teal floor with worn brush texture, orange penalty area and orange centre circle, blue border, a low wall with glowing round lamps and plant pots behind the goal, neighbouring roofs with lit windows in dark violet night. Keep exactly the position and shape of every white pitch line, of the white goal with its net on the right and of the corner flags. The white lines are clean and crisp. No people, no players, no ball, no text, no letters."
+ },
  "h_0": {
   "w": 1280,
   "h": 288,

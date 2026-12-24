@@ -7,9 +7,9 @@
 - `js/teams.js` الفرق وأسماء الأولاد والألبسة والملاعب.
 - `js/sim.js` منطق المباراة، ويعمل وحده بدون شاشة. فيه أيضاً أرضيات الملاعب.
 - `js/view.js` الرسم والكاميرا، و`js/art.js` تلبيس الأولاد نقوش الفرق.
-- `js/main.js` التحكم والقوائم والإعادة، و`js/audio.js` الأصوات (مولّدة بالكود).
+- `js/main.js` التحكم والقوائم والإعادة، و`js/audio.js` الأصوات، وتسجيلاتها في `snd/` (كلها ملكية عامة، ومصادرها في `snd/CREDITS.txt`).
 - `js/frames.js` أماكن الرسومات داخل الصور، يكتبه `art/tools/frames.py`.
 - `img/kids` ورقة لكل ولد، و`img/teams` صورة كل فريق للقائمة، و`img/places` الملاعب. طريقة رسمها ونصوصها في `art/`.
-- `fonts/` خط مرهي، رخصة OFL.
+- `fonts/` خط زين، رخصة OFL.
 
 الاختبارات: `node tools/simtest.mjs 6 harbour` و`node tools/crowdtest.mjs` و`node tools/ctltest.mjs` (سرعة استجابة التحكم) و`node tools/e2e.cjs keys play` (أو `touch` و`port` و`turn`، والجزء الثاني `cards`).
