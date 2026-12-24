@@ -67,6 +67,7 @@ export class Sim {
 
   /* ---------------------------------------------------------------- step */
   step(dt) { dt *= this.pace; this.idle(dt);
+    if (this.user >= 0) this.teams[this.user].lv = this.lazy > 5 ? LEVELS[this.level] : MATES[this.level];   // hands off: the side still plays, but no better than the other one
     this.time += dt; this.pt += dt; this.sway = this.turf.sway * Math.sin(this.time * .75); const b = this.ball, ph = this.phase, live = ph === 'play' || ph === 'restart';
     if (ph === 'wait' || ph === 'end') return this.clear();
     if (live && !this.so && !(ph === 'restart' && this.rs.kind === 'penalty')) this.clock = Math.min(this.half, this.clock + dt);
