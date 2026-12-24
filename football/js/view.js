@@ -4,7 +4,7 @@
 import { P, U } from './sim.js';
 import { blob, grain, canvas, seeded } from './art.js';
 /* UP: how much of the stands is painted above the grass. HART, WIDE: the size of the picture. HALF: from the centre line to its edge */
-const UP = 300, HZ = -3753 + UP, HC = 65.3, F = 6969, SN = 71, X0 = 64, WIDE = 1824, HALF = WIDE - X0, HART = 952 + UP, KID = 1.36, { L, D, G0, G1, GH } = P;
+const UP = 300, HZ = -3753 + UP, HC = 65.3, F = 6969, SN = 71, X0 = 64, WIDE = 1824, HALF = WIDE - X0, HART = 952 + UP, KID = 1.46, { L, D, G0, G1, GH } = P;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t);
 /* pixels per unit at a depth */
 export const SC = z => U / (1 / SN + z * U / F);
@@ -49,10 +49,10 @@ export class View {
     for (const q of this.stains) { x.save(); const al = Math.min(1, (this.t - q.t) * 3) * q.a, g = Math.min(1, .55 + (this.t - q.t) * 1.6); x.translate(q.x, q.y); x.scale(q.w * g, q.h * g); x.rotate(q.r); x.globalAlpha = al * .72; x.drawImage(q.c, -.5, -.5, 1, 1); x.globalCompositeOperation = 'multiply'; x.globalAlpha = al * .4; x.drawImage(q.c, -.5, -.5, 1, 1); x.restore(); }
     if (b.net) this.bulge(b);
     // everyone and everything, far to near
-    for (const p of s.ps) this.shade(p.x, p.z, .31 * (1 - Math.min(.5, p.y * .5)) * (p.f === 'slide' || p.f === 'trip' || p.f === 'kdive' ? 1.6 : 1), .9 - Math.min(.5, p.y * .4)); this.shade(b.x, b.z, .135 * (1 + Math.min(.5, b.y * .25)), .95 - Math.min(.6, b.y * .22));
+    if (this.goal) this.way(dt); for (const p of s.ps) if (!p.gone) this.disc(p); for (const p of s.ps) if (!p.gone) this.shade(p.x, p.z, .31 * (1 - Math.min(.5, p.y * .5)) * (p.f === 'slide' || p.f === 'trip' || p.f === 'kdive' ? 1.6 : 1), .9 - Math.min(.5, p.y * .4)); this.shade(b.x, b.z, .135 * (1 + Math.min(.5, b.y * .25)), .95 - Math.min(.6, b.y * .22));
     if (s.ctrl) this.ring(s.ctrl, s); if (s.mate) this.target(s.mate);
     this.ribbon(); const list = [...s.ps.map(p => [p.z, 0, p]), [b.held ? b.z - .3 : b.z - .02, 1, b], [G0 + .01, 2, null]].sort((a, c) => c[0] - a[0]); for (const [, k, p] of list) k === 0 ? this.figure(p) : k === 1 ? this.football(b) : this.sideNet(b);
-    if (s.ctrl) this.pointer(s.ctrl, s); if (this.names > 0) { this.names -= dt; this.tags(s); } this.effects(dt);
+    if (s.ctrl) this.pointer(s.ctrl, s); if (this.names > 0) { this.names -= dt; this.tags(s); } this.effects(dt); this.sheetCard(dt);
     x.setTransform(this.k, 0, 0, this.k, 0, 0); this.rays(); if (this.venue.mist) this.mist(); if (o.frame) this.frame(o.frame);
     x.globalCompositeOperation = 'multiply'; x.fillStyle = this.gp ||= x.createPattern(this.grain, 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
   }
@@ -60,18 +60,30 @@ export class View {
   /* who is who: names under the children for the first moments of a match */
   tags(s) {
     const x = this.x; x.save(); x.globalAlpha = Math.min(1, this.names / .5) * clamp((this.paint - .45) * 3, 0, 1); x.textAlign = 'center'; x.textBaseline = 'middle'; x.direction = 'rtl'; x.lineJoin = 'round';
-    for (const p of s.ps) { const [X, Y, k] = this.pr(p.x, p.z), n = this.who[p.t][p.i], h = Math.max(k * .2, 13 / this.css / this.zoom); x.font = `700 ${h}px Zain`; x.lineWidth = h * .34; x.strokeStyle = '#fbf6e9'; x.strokeText(n, X, Y + k * .1 + h * .7); x.fillStyle = this.ink2[p.t]; x.fillText(n, X, Y + k * .1 + h * .7); } x.restore();
+    for (const p of s.ps) { if (p.gone) continue; const [X, Y, k] = this.pr(p.x, p.z), n = this.who[p.t][p.i], h = Math.max(k * .2, 13 / this.css / this.zoom); x.font = `700 ${h}px Zain`; x.lineWidth = h * .34; x.strokeStyle = '#fbf6e9'; x.strokeText(n, X, Y + k * .1 + h * .7); x.fillStyle = this.ink2[p.t]; x.fillText(n, X, Y + k * .1 + h * .7); } x.restore();
   }
-  figure(p) {
+  figure(p) { if (p.gone) return;
     const f = this.dress[p.t][p.c]; let i = f?.[p.f] || f?.idle; if (!i) return; const x = this.x, [X, Y, s] = this.pr(p.x, p.z, p.y), S = KID * s * (p.f === 'joy1' || p.f === 'kjump' ? 1.04 : 1) ; x.save(); x.translate(X, Y); x.scale(p.face * (p.sx || 1), p.sy || 1); if (p.rot) { x.translate(0, -S * .38); x.rotate(p.rot); x.translate(0, S * .38); } if (p.a !== undefined) x.globalAlpha = p.a; x.drawImage(i.c, (i.x - .47) * S, (i.y - .911) * S, i.w * S, i.h * S); x.restore();
   }
-  football(b) { const x = this.x, [X, Y, s] = this.pr(b.x, b.z, b.y - P.R), r = P.R * s * 1.04; x.save(); x.translate(X, Y - r); x.rotate(b.a % 6.2832); x.drawImage(this.ballImg, -r, -r, 2 * r, 2 * r); x.rotate(-(b.a % 6.2832)); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(96,92,132,.34)'; x.beginPath(); x.arc(0, 0, r * .97, 0, 7); x.arc(r * .34, -r * .36, r * .98, 0, 7, true); x.fill('evenodd'); x.restore(); }
+  football(b) { const x = this.x, [X, Y, s] = this.pr(b.x, b.z, b.y - P.R), r = P.R * s * 1.12; x.save(); x.translate(X, Y - r); x.fillStyle = '#1d1620'; x.beginPath(); x.arc(0, 0, r * 1.2 + 1, 0, 7); x.fill(); x.rotate(b.a % 6.2832); x.drawImage(this.ballImg, -r, -r, 2 * r, 2 * r); x.rotate(-(b.a % 6.2832)); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(96,92,132,.34)'; x.beginPath(); x.arc(0, 0, r * .97, 0, 7); x.arc(r * .34, -r * .36, r * .98, 0, 7, true); x.fill('evenodd'); x.restore(); }
+  /* everybody stands on a patch of his team's colour: my side has a white rim, the other side a dark one with a gap in it */
+  disc(p) { const x = this.x, [X, Y, s] = this.pr(p.x, p.z), r = .37 * s, q = Math.max(s / 135, .5 / this.css / this.zoom), mine = p.t === 0; x.save(); x.translate(X, Y - 1); x.scale(1, .5); x.globalAlpha = .82; x.fillStyle = this.mark1(p.t); x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.globalAlpha = 1; x.lineWidth = 5 * q; x.strokeStyle = mine ? '#fffdf6' : '#1d1620'; if (!mine) x.setLineDash([r * .9, r * .3]); x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); x.restore(); }
+  /* which goal is mine to shoot at: arrows run over the grass for a moment at the start of each half */
+  attack(d) { this.goal = { d, t: 0 }; }
+  way(dt) {
+    const g = this.goal, x = this.x; g.t += dt; if (g.t > 5) { this.goal = null; return; } const a = Math.min(1, g.t * 2, (5 - g.t) * 1.5); x.save(); x.lineCap = x.lineJoin = 'round';
+    for (let i = 0; i < 4; i++) { const u = 3.6 + i * 1.5, z = D / 2, h = 1.15, q = .35 + .65 * Math.max(0, Math.sin(g.t * 5 - i * .9)); x.globalAlpha = a * q; const P1 = this.pr(g.d * u, z + h), P2 = this.pr(g.d * (u + .9), z), P3 = this.pr(g.d * u, z - h); for (const [w, c] of [[24, '#1d1620'], [15, '#ffd34d']]) { x.lineWidth = w; x.strokeStyle = c; x.beginPath(); x.moveTo(P1[0], P1[1]); x.lineTo(P2[0], P2[1]); x.lineTo(P3[0], P3[1]); x.stroke(); } }
+    const [X, Y] = this.pr(g.d * 6, D / 2 + 2.6); x.globalAlpha = a; x.textAlign = 'center'; x.direction = 'rtl'; x.font = '800 58px Zain'; x.lineWidth = 14; x.strokeStyle = '#1d1620'; x.strokeText('هاجم هنا', X, Y); x.fillStyle = '#ffd34d'; x.fillText('هاجم هنا', X, Y); x.restore();
+  }
+  /* the referee's card, held up over the child who earned it */
+  book(p, red) { this.shown = { p, red, t: 0 }; }
+  sheetCard(dt) { const c = this.shown; if (!c) return; c.t += dt; if (c.t > 1.9) { this.shown = null; return; } const x = this.x, [X, Y, s] = this.pr(c.p.x, c.p.z), k = Math.min(1, c.t * 5), h = .5 * s; x.save(); x.translate(X, Y - 1.5 * s - k * .35 * s); x.rotate(-.12 + Math.sin(c.t * 6) * .04); x.globalAlpha = Math.min(1, (1.9 - c.t) * 4); x.lineJoin = 'round'; x.lineWidth = .09 * s; x.strokeStyle = '#fffdf6'; x.strokeRect(-h * .35, -h / 2, h * .7, h); x.lineWidth = .035 * s; x.strokeStyle = '#1d1620'; x.strokeRect(-h * .35, -h / 2, h * .7, h); x.fillStyle = c.red ? '#d8262c' : '#ffd21f'; x.fillRect(-h * .35, -h / 2, h * .7, h); x.restore(); }
   /* an inked ring under the player you control, with the sprint left in the legs drawn as its length */
   ring(p) { const x = this.x, [X, Y, s] = this.pr(p.x, p.z), r = .5 * s, q = Math.max(s / 135, .8 / this.css / this.zoom * .5); x.save(); x.translate(X, Y - 2); x.scale(1, .55); x.lineCap = 'round'; x.lineWidth = 9 * q; x.strokeStyle = 'rgba(255,250,235,.55)'; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); x.lineWidth = 11 * q; x.strokeStyle = this.mark1(p.t); x.beginPath(); x.arc(0, 0, r, Math.PI / 2 - Math.PI * p.stam, Math.PI / 2 + Math.PI * p.stam); x.stroke(); x.restore(); }
   mark1(t) { const k = this.kit[t]; return k.id === 'coconut' ? '#7a5236' : k.c; }
   target(p) { const x = this.x, [X, Y, s] = this.pr(p.x, p.z); x.save(); x.translate(X, Y - 2); x.scale(1, .55); x.rotate(this.t * 1.4); x.setLineDash([.13 * s, .11 * s]); x.lineWidth = .05 * s; x.strokeStyle = 'rgba(255,250,235,.95)'; x.beginPath(); x.arc(0, 0, .46 * s, 0, 7); x.stroke(); x.restore(); }
   pointer(p, s) {
-    const x = this.x, [X, Y, k] = this.pr(p.x, p.z, p.y), g = .82 / this.zoom, y = Y - 1.28 * k - 6 + Math.sin(this.t * 5) * 3, w = this.W / 2 / this.zoom - 40, h = this.H / 2 / this.zoom - 40, dx = X - this.cam, dy = Y - .6 * k - this.cy; x.save();
+    const x = this.x, [X, Y, k] = this.pr(p.x, p.z, p.y), g = .82 / this.zoom, y = Y - 1.38 * k - 6 + Math.sin(this.t * 5) * 3, w = this.W / 2 / this.zoom - 40, h = this.H / 2 / this.zoom - 40, dx = X - this.cam, dy = Y - .6 * k - this.cy; x.save();
     if (Math.abs(dx) > w + 26 || Math.abs(dy) > h + 26) { const m = Math.min(w / Math.abs(dx || 1), h / Math.abs(dy || 1)), u = 1 + Math.sin(this.t * 7) * .012; x.translate(this.cam + dx * m * u, this.cy + dy * m * u); x.rotate(Math.atan2(dy, dx)); x.scale(1.5 * g, 1.5 * g); x.lineJoin = 'round'; x.beginPath(); x.moveTo(16, 0); x.lineTo(-10, -17); x.lineTo(-4, 0); x.lineTo(-10, 17); x.closePath(); x.lineWidth = 9; x.strokeStyle = '#2b2226'; x.stroke(); x.fillStyle = this.kit[p.t].c; x.fill(); x.restore(); return; }   // your player is outside the picture: this way
     x.translate(X, y); x.scale(g, g);
     if (s.charge >= 0) {   // the brush presses harder the longer you hold
@@ -126,8 +138,9 @@ export function pose(p, t, held) {
     else if (a.k === 'trip') o.f = a.t < .62 ? 'trip' : 'sad'; else if (a.k === 'sad') { o.f = 'sad'; o.sy = 1 + Math.sin(t * 2 + p.i) * .008; }
     else if (a.k === 'joy') { const u = (a.t * 1.25 + p.i * .21) % 1; if (k) { o.f = u < .3 ? 'kidle' : 'kjump'; } else o.f = u < .2 ? 'joy0' : p.i & 1 ? 'joy1' : 'cheer'; if (u > .2) { const w = (u - .2) / .8; o.y = .34 * 4 * w * (1 - w); } }
     else if (a.k === 'dive') { if (a.t > .74) o.f = 'kidle'; else { o.f = 'kdive'; const g = p.face, near = a.s < 0; o.face = near ? g * -1 : g; const up = clamp(1 - a.t / .3, 0, 1) * .5; o.rot = (near ? .42 : -.42) + (near ? -up : -up * .4); if (a.t > .5) o.rot *= 1 - (a.t - .5) / .24; } }
+    else if (a.k === 'throw') { o.f = a.t < .24 ? 'cheer' : 'run2'; } else if (a.k === 'off') { o.f = 'run' + (Math.floor(p.ph * 8) % 8); o.gone = p.gone; }
     else if (a.k === 'jump') o.f = a.t < .7 ? 'kjump' : 'kidle'; else if (a.k === 'catch') o.f = 'kcatch';
-  } else if (k && held) o.f = 'kcatch';
+  } else if (p.aloft) o.f = 'cheer'; else if (k && held) o.f = 'kcatch';
   else if (v > (k ? 1.5 : .55)) { const i = Math.floor(p.ph * 8) % 8; o.f = 'run' + (k ? i & 6 : i); }
   else if (k) { o.f = v > .4 ? 'run' + (Math.floor(p.ph * 8) % 8 & 6) : 'kidle'; o.sy = 1 + Math.sin(t * 5) * .012; } else { o.f = 'idle'; o.sy = 1 + Math.sin(t * 3.4 + p.i * 1.7 + p.t) * .011; }
   return o;

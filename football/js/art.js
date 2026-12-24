@@ -75,10 +75,15 @@ const own = (src, f) => { while (f && !src[f]) f = f === 'joy1' && src.kjump ? '
 /* a team's clothes: each picture is dressed when it is first wanted, and `sew` does the rest a little at a time so nothing stutters */
 let todo = [];
 export function wardrobe(kit, size, light) {
-  const out = {}; kit.kids.forEach(([c], n) => { const src = FRAMES[c], o = out[c] = {}; if (!raw[c] || !src) return; for (const f of n ? BODY : KEEP) { const i = own(src, f); if (!i) continue; const make = () => { const v = still(dress(raw[c], i, kit, size, !n, light)); Object.defineProperty(o, f, { value: v }); return v; }; Object.defineProperty(o, f, { configurable: true, enumerable: true, get: make }); todo.push([o, f]); } }); return out;
+  const out = {}; kit.kids.forEach(([c], n) => { const src = FRAMES[c], o = out[c] = {}; if (!raw[c] || !src) return; for (const f of n ? BODY : KEEP) { const i = own(src, f); if (!i) continue; const make = () => { const v = sticker(dress(raw[c], i, kit, size, !n, light), size); Object.defineProperty(o, f, { value: v }); return v; }; Object.defineProperty(o, f, { configurable: true, enumerable: true, get: make }); todo.push([o, f]); } }); return out;
 }
 export function sew(ms) { const end = performance.now() + ms; while (todo.length && performance.now() < end) { const [o, f] = todo.shift(); o[f]; } return todo.length; }
 export const drop = out => { const s = new Set(Object.values(out)); todo = todo.filter(t => !s.has(t[0])); };
+/* a thin white edge all round, as if cut out of paper: whoever wears it stands out from any ground */
+const sticker = (p, size) => {
+  const e = Math.max(2, Math.round(size * .0155)), w = p.c.width, h = p.c.height, c = canvas(w + 2 * e, h + 2 * e), x = c.getContext('2d'), m = canvas(w, h), y = m.getContext('2d'); y.drawImage(p.c, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = '#fffdf6'; y.fillRect(0, 0, w, h);
+  for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; x.drawImage(m, e + Math.cos(a) * e, e + Math.sin(a) * e); } x.drawImage(p.c, e, e); return { ...p, c, x: p.x - p.w * e / w, y: p.y - p.h * e / h, w: p.w * c.width / w, h: p.h * c.height / h };
+};
 const still = p => { const c = canvas(p.c.width, p.c.height); c.getContext('2d').drawImage(p.c, 0, 0); p.c = c; return p; };
 /* the five of a team standing in their kit, from one small picture per team */
 const face = {}; export const loadFaces = () => Promise.all(KITS.map(k => load(`img/teams/${k.id}.webp`).then(i => { if (i) face[k.id] = i; })));

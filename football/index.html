@@ -18,7 +18,7 @@
 
   <header id="hud" hidden>
     <button class="mini" id="bpause" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
-    <div id="score"><span class="tm" id="ta"></span><b id="sa">0</b><span id="clock">1:00</span><b id="sb">0</b><span class="tm" id="tb"></span><i class="ink" id="ia"></i><i class="ink" id="ib"></i></div>
+    <div id="score"><span class="tm" id="ta"></span><b id="sa">0</b><span id="clock">1:00</span><b id="sb">0</b><span class="tm" id="tb"></span><i class="ink" id="ia"></i><i class="ink" id="ib"></i><div id="so" hidden></div></div>
     <button class="mini" id="bsound" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
   </header>
   <canvas id="map" aria-hidden="true" hidden></canvas>
@@ -43,7 +43,7 @@
     <div class="step" id="m2" hidden>
       <div class="row"><h2 id="lpb">الخصم</h2><div class="shirts sm" id="pb" role="radiogroup" aria-labelledby="lpb"></div></div>
       <div class="row"><h2 id="lpv">الملعب</h2><div class="places" id="pv" role="radiogroup" aria-labelledby="lpv"></div><p class="note" id="vd" aria-live="polite"></p></div>
-      <div class="row"><h2 id="llv">قوة الخصم</h2><div class="lv" id="lv" role="radiogroup" aria-labelledby="llv"><button data-l="0">خفيف</button><button data-l="1">متوسط</button><button data-l="2">قوي</button></div></div>
+      <div class="row"><h2 id="llv">قوة الخصم</h2><div class="lv" id="lv" role="radiogroup" aria-labelledby="llv"><button data-l="0">سهل</button><button data-l="1">متوسط</button><button data-l="2">قوي</button></div></div>
       <div class="go"><button class="cta" id="bplay"><span>يلا نلعب</span></button><button class="txt" id="bback">غيّر فريقي</button></div>
     </div>
   </section>
@@ -57,7 +57,9 @@
       <tr><td><kbd>C</kbd></td><td>بينية: كرة أمام زميلك ليركض إليها</td><td>ضغط: زميلك يهاجم صاحب الكرة</td></tr>
       <tr><td><kbd>Shift</kbd></td><td>ركض سريع</td><td>ركض سريع</td></tr></tbody></table>
     <ul class="touch"><li><b>الإصبع اليسار</b> يحرّك اللاعب من أي مكان، وإذا دفعت العصا للآخر ركض أسرع.</li><li><b>تمرير</b> و<b>بينية</b> و<b>تسديد</b> على اليمين. عندما تفقد الكرة تصير <b>تبديل</b> و<b>ضغط</b> و<b>زحلقة</b>.</li><li><b>تسديد</b> مطوّل يعطي قوة أكبر، والاتجاه فوق أو تحت يختار الزاوية.</li></ul>
-    <p>لأخذ الكرة بدون أزرار، التصق بصاحبها لحظة. الخريطة الصغيرة تريك أين زملاؤك.</p>
+    <p>لأخذ الكرة بدون أزرار، التصق بصاحبها لحظة. وإذا ثبّتَّ اتجاهك ركض اللاعب وحده.</p>
+    <h3>القوانين</h3>
+    <ul class="laws"><li><b>خطأ:</b> زحلقة من الخلف، أو على القدم بدون الكرة. الجزاء ركلة حرة، والخصم يبتعد عن الكرة.</li><li><b>ركلة جزاء:</b> إذا كان الخطأ داخل المنطقة. أنت تختار الزاوية، أو تقفز بحارسك.</li><li><b>بطاقات:</b> تكرار الخطأ بطاقة صفراء، والثانية حمراء ويخرج اللاعب.</li><li><b>خروج الكرة:</b> رمية تماس باليد من الجانب، وركنية أو ركلة مرمى من الخلف.</li><li><b>التعادل:</b> ركلات ترجيح، ثلاث لكل فريق. ولا يوجد تسلل، كما في كرة الخمسة.</li></ul>
     <p>التمريرات والقطع تملأ فرشاة فريقك تحت النتيجة. إذا امتلأت، سدّد بقوة لتخرج <b>تسديدة اللون</b>.</p>
     <button class="cta small" data-close><span>فهمت</span></button>
   </section>

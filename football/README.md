@@ -1,6 +1,6 @@
 # ملعب الألوان
 
-لعبة كرة قدم بالألوان المائية تعمل في المتصفح: خمسة ضد خمسة، ثمانية فرق لكل منها خمسة أولاد ولباس من فاكهته، وأربعة ملاعب تختلف أرضها. شوطان، وهدف ذهبي عند التعادل.
+لعبة كرة قدم بالألوان المائية تعمل في المتصفح: خمسة ضد خمسة، ثمانية فرق لكل منها خمسة أولاد ولباس من فاكهته، وأربعة ملاعب تختلف أرضها. شوطان، وأخطاء وركلات حرة وجزاء وبطاقات، وركلات ترجيح عند التعادل.
 
 للتشغيل من هذا المجلد: `python3 -m http.server` ثم افتح العنوان الذي يظهر.
 
@@ -12,4 +12,4 @@
 - `img/kids` ورقة لكل ولد، و`img/teams` صورة كل فريق للقائمة، و`img/places` الملاعب. طريقة رسمها ونصوصها في `art/`.
 - `fonts/` خط زين، رخصة OFL.
 
-الاختبارات: `node tools/simtest.mjs 6 harbour` و`node tools/crowdtest.mjs` و`node tools/ctltest.mjs` (سرعة استجابة التحكم) و`node tools/e2e.cjs keys play` (أو `touch` و`port` و`turn`، والجزء الثاني `cards`).
+الاختبارات: `node tools/simtest.mjs 6 harbour` و`node tools/crowdtest.mjs` و`node tools/ctltest.mjs` (سرعة استجابة التحكم) و`node tools/lawtest.mjs 10 0` (مباريات بلاعب مبتدئ آلي، لقياس الصعوبة) و`node tools/sotest.mjs` (ركلات الترجيح) و`node tools/e2e.cjs keys play` (أو `touch` و`port` و`turn`، والجزء الثاني `cards`).

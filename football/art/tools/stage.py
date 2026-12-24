@@ -12,7 +12,7 @@ def tex(k):   # uneven like a real brush: more and less pigment along the lines
     r=np.random.default_rng(len(k)); a=np.asarray(Image.fromarray((r.random((H//14,W//14))*255).astype('uint8')).resize((W,H),Image.BICUBIC)).astype(float)/255; return a
 def lines(k):
     K=3; im=Image.new('L',(W*K,H*K),0); d=ImageDraw.Draw(im); L,D=F.L,F.D; b,g=4.6,1.8; R=np.random.default_rng(3)
-    def gl(A,B,w=.12,n=40):
+    def gl(A,B,w=.155,n=40):
         P=[]; Q=[]; l=math.hypot(B[0]-A[0],B[1]-A[1]); nx,nz=-(B[1]-A[1])/l/2,(B[0]-A[0])/l/2*1.3; j=0
         for i in range(n+1): t=i/n; j=j*.8+R.normal(0,.004); u=w*(1+R.normal(0,.06)); x,z=A[0]+(B[0]-A[0])*t+nx*j*4,A[1]+(B[1]-A[1])*t+nz*j*4; P.append(F.pr(x+nx*u,z+nz*u)); Q.append(F.pr(x-nx*u,z-nz*u))
         d.polygon([(x*K,y*K) for x,y in P+Q[::-1]],fill=255)
@@ -50,17 +50,32 @@ def mend_harbour(art,p):
     L,D=F.L,F.D; pr=F.pr; e=lambda z:pr(L+1.1,z); top=polym([(-60,-60),(e(D+1)[0],-60),e(D),e(15.5),(-60,pr(0,15.5)[1])],16); left=polym([(-60,-60),(385,-60),(385,pr(0,-.15)[1]),(-60,pr(0,-.15)[1])],14); post=polym([(285,762),(432,762),(432,pr(0,-.15)[1]),(285,pr(0,-.15)[1])],7)
     return relay(art,p,np.maximum(np.maximum(top,left),post),polym([(460,300),(960,300),(1080,700),(460,700)],1))
 MEND=dict(harbour=mend_harbour)
+# the ground inside the lines: [dark band, light band]. Even, saturated and darker than everybody who runs on it
+GROUND=dict(grass=((62,122,58),(84,146,70)),harbour=((38,112,104),(56,136,122)),clouds=((66,134,84),(88,158,100)),roof=((66,54,84),(88,72,108)))
+def calm(art,p,k):
+    L,D=F.L,F.D; pr=F.pr; court=polym([(-60,pr(0,D+1.1)[1]),pr(L+1.05,D+1.1),pr(L+1.05,-.9),(-60,pr(0,-.9)[1])],5); g=np.asarray(Image.fromarray(art.clip(0,255).astype('uint8')).convert('L')).astype(float)
+    b=lambda q,r:np.asarray(Image.fromarray(q.clip(0,255).astype('uint8')).filter(ImageFilter.GaussianBlur(r))).astype(float); fine=(g/np.maximum(b(g,9),20)-1).clip(-.3,.3); wide=(b(g,9)/np.maximum(b(g,60),20)-1).clip(-.25,.25)
+    lo,hi=[np.array(c,float) for c in GROUND[k]]; band=Image.new('L',(W*2,H*2),0); d=ImageDraw.Draw(band)
+    G=lambda x0,z0,x1,z1,c=255: d.polygon([(x*2,y*2) for x,y in(pr(x0,z0),pr(x1,z0),pr(x1,z1),pr(x0,z1))],fill=c)
+    if k=='grass': [G(i*5.0+1.25,-1.2,i*5.0+3.75,D+1.4) for i in range(-1,5)]
+    if k=='harbour': [G(i*4.0-2,z*D/6-(1.2 if z==0 else 0),i*4.0+2,(z+1)*D/6+(1.4 if z==5 else 0)) for i in range(0,6) for z in range(6) if (i+z)%2]
+    if k=='clouds':
+        for n in range(11,0,-1): R0=n*2.4; q=[pr(R0*math.cos(t/90*math.pi*2),D/2+R0*math.sin(t/90*math.pi*2)) for t in range(91)]; d.polygon([(x*2,y*2) for x,y in q],fill=255 if n%2 else 0)
+    if k=='roof': G(-3,-1.2,L+2,D+1.4,70); G(0,0,L,D,150)
+    band=np.asarray(band.resize((W,H),Image.LANCZOS).filter(ImageFilter.GaussianBlur(1.2))).astype(float)[...,None]/255; q=(lo+(hi-lo)*band)*(1+fine*.3+wide*.03)[...,None]
+    if k=='roof': o=polym([pr(L-4.6,4.6),pr(L,4.6),pr(L,D-4.6),pr(L-4.6,D-4.6)],1); o=np.maximum(o,polym([pr(3*math.cos(t/60*math.pi*2),D/2+3*math.sin(t/60*math.pi*2)) for t in range(61)],1)); q=q*(1-o)+np.array((178,92,64.))*(1+fine*.3+wide*.03)[...,None]*o
+    return art*(1-court)+(q*.96+art*.04)*court,court
 def stage(k,src=None,glaze=None):
     a,w=glaze or GLAZE[k]; art=np.asarray(Image.open(src or f'out/r_{k}.png').convert('RGB').resize((W,H),Image.LANCZOS)).astype(float)
     p=np.asarray(Image.open(f'guide/f_{k}.png').convert('RGB').resize((W,H)).resize((W//3,H//3),Image.BOX).filter(ImageFilter.MedianFilter(9)).resize((W,H),Image.BICUBIC).filter(ImageFilter.GaussianBlur(3))).astype(float)/255; art=mend_roof(art) if k=='roof' and not src else art; xx=np.arange(W)[None,:,None]; c=np.clip(1-(xx-X0-120)/260,0,1)*.85; soft=np.asarray(Image.fromarray(art.astype('uint8')).resize((W//3,H//3),Image.BOX).filter(ImageFilter.MedianFilter(9)).resize((W,H),Image.BICUBIC).filter(ImageFilter.GaussianBlur(9))).astype(float); fine=art-np.asarray(Image.fromarray(art.astype('uint8')).filter(ImageFilter.GaussianBlur(3))).astype(float); art=art*(1-c)+(soft+fine*.3)*c   # calm near the centre line, where the mirrored half would show the same stains twice
     art=art*((1-a)+a*p/w)
     if k in MEND: art=MEND[k](art,p)
-    m=np.asarray(lines(k)).astype(float)[...,None]/255*(.8+.2*tex(k))[...,None]; art=art*(1-m)+np.array(LINE.get(k,(253,250,239)))*m
+    art,court=calm(art,p,k); m=np.asarray(lines(k)).astype(float)[...,None]/255*(.93+.07*tex(k))[...,None]; art=art*(1-m)+np.array(LINE.get(k,(253,250,239)))*m
     o=Image.new('RGB',(W,H+UP)); o.paste(goal(Image.fromarray(art.clip(0,255).astype('uint8'))),(0,UP))
     w=Image.open(f'out/wide_{k}.png').convert('RGB'); y0=Y1-round((UP+4)/SC); ps=[w.crop((x0,y0,x1,Y1)) for x0,x1 in PARTS[k]]; s=Image.new('RGB',(sum(q.width for q in ps),Y1-y0)); x=0
     for q in ps: s.paste(q,(x,0)); x+=q.width
     s=s.resize((round(s.width*SC),UP+4),Image.LANCZOS); band=Image.new('RGB',(W,UP+4)); band.paste(s.crop((0,0,X0,UP+4)).transpose(Image.FLIP_LEFT_RIGHT),(0,0)); band.paste(s,(X0,0)); g=W-X0-s.width
     if g>0: band.paste(s.crop((s.width-g,0,s.width,UP+4)).transpose(Image.FLIP_LEFT_RIGHT),(X0+s.width,0))
-    o.paste(band,(0,0)); sh=Image.new('L',(W,H+UP),0); ImageDraw.Draw(sh).rectangle([0,UP+3,W,UP+18],fill=130); sh=sh.filter(ImageFilter.GaussianBlur(5)); q=np.asarray(o).astype(float); m=np.asarray(sh).astype(float)[...,None]/255; m[:UP+4]=0; q=q*(1-m*.6); return Image.fromarray(q.clip(0,255).astype('uint8')).crop((0,0,W,UP+952))   # below that the paper edge begins
+    o.paste(band,(0,0)); sh=Image.new('L',(W,H+UP),0); ImageDraw.Draw(sh).rectangle([0,UP+3,W,UP+18],fill=130); sh=sh.filter(ImageFilter.GaussianBlur(5)); q=np.asarray(o).astype(float); m=np.asarray(sh).astype(float)[...,None]/255; m[:UP+4]=0; q=q*(1-m*.6); q=q.clip(0,255); c2=np.zeros((H+UP,W,1)); c2[UP:]=court; gl=polym([F.pr(F.L-.1,F.GZ[0]-.3),F.pr(F.L-.1,F.GZ[1]+.3,F.GH+.1),F.pr(F.L+.9,F.GZ[1]+.3,F.GH+.1),F.pr(F.L+F.GD+.2,F.GZ[0]-.3)],4); c2[UP:]=np.maximum(c2[UP:],gl*.35); grey=q.mean(2,keepdims=True); far=(grey+(q-grey)*.8)*.84+np.array((6,9,16)); q=far*(1-c2)+q*c2; return Image.fromarray(q.clip(0,255).astype('uint8')).crop((0,0,W,UP+952))   # below that the paper edge begins
 if __name__=='__main__':
-    for k in sys.argv[1:]: stage(k).save(f'out/stage_{k}.png')
+    for k in sys.argv[1:]: stage(k).save(f"out/stage_{k}.png")
