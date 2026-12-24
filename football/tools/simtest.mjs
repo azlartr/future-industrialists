@@ -1,7 +1,7 @@
 // plays whole matches with nobody at the controls (and with a simple button masher) and checks that nothing breaks
 import { Sim, P } from '../js/sim.js';
 const N = +process.argv[2] || 12; let bad = 0; const sum = {};
-for (const mode of ['ai', 'user']) for (let lv = 0; lv < 3; lv++) { const S = { g0: 0, g1: 0, shots: 0, on: 0, saves: 0, pass: 0, ok: 0, tk: 0, sup: 0, stuck: 0, gold: 0, ev: {} };
+for (const mode of (process.argv[4] || 'ai,user').split(',')) for (const lv of (process.argv[5] || '0,1,2').split(',').map(Number)) { const S = { g0: 0, g1: 0, shots: 0, on: 0, saves: 0, pass: 0, ok: 0, tk: 0, sup: 0, stuck: 0, gold: 0, ev: {} };
   for (let n = 0; n < N; n++) { const s = new Sim({ user: mode === 'ai' ? -1 : 0, level: lv, half: 60, turf: process.argv[3] || 'grass' }); s.start(); let still = 0, lx = 0, lz = 0, k = 0, hold = 0, T = 0;
     while (s.phase !== 'end' && k++ < 60 * 400) {
       if (mode === 'user') { const c = s.ctrl, b = s.ball, i = s.in, d = s.teams[0].dir; if (b.o === c && c.i) { const gx = d * P.L - c.x, l = Math.hypot(gx, 5 - c.z) || 1; i.x = gx / l; i.z = (5 - c.z) / l + Math.sin(k * .03) * .6; i.sprint = true; if (Math.abs(gx) < 4.2 && !i.b && s.charge < 0 && !c.act) { i.b = i.bd = true; hold = s.teams[0].ink >= 1 ? .7 : .4; } else if (i.b && (hold -= 1 / 60) < 0) { i.b = false; i.bu = true; } if (k % 90 === 0 && !i.b) i.a = true; } else { i.b = false; const q = s.meet(c), l = Math.hypot(q.x - c.x, q.z - c.z) || 1; i.x = (q.x - c.x) / l; i.z = (q.z - c.z) / l; i.sprint = true; if (l < .8 && b.o && b.o.t && k % 20 === 0) i.bd = true; if (s.phase === 'restart' && k % 70 === 0) i.a = true; } }

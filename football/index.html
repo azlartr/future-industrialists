@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/game.css">
 </head>
 <body>
+<div id="stage">
 <main id="game" data-s="load">
   <canvas id="c" aria-label="الملعب"></canvas>
   <div id="edge" aria-hidden="true"></div>
@@ -20,11 +21,12 @@
     <div id="score"><span class="tm" id="ta"></span><b id="sa">0</b><span id="clock">1:00</span><b id="sb">0</b><span class="tm" id="tb"></span><i class="ink" id="ia"></i><i class="ink" id="ib"></i></div>
     <button class="mini" id="bsound" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
   </header>
+  <canvas id="map" aria-hidden="true" hidden></canvas>
+  <button id="bturn" hidden><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="10" rx="2"/><path d="M8.5 4.6a5.6 5.6 0 0 1 7.600 0M17 2v3.400h-3.400"/></svg><span></span></button>
   <div id="say" aria-live="polite"></div>
   <div id="tip"></div>
 
   <div id="pads" hidden>
-    <button class="pad" id="prun"><svg viewBox="0 0 48 48"><path d="M10 34l9-9-9-9M22 34l9-9-9-9"/></svg><span>ركض</span></button>
     <button class="pad" id="ppass"><svg viewBox="0 0 48 48" class="on"><path d="M8 30c8-12 20-14 31-9M32 12l8 9-10 7"/></svg><svg viewBox="0 0 48 48" class="off"><path d="M10 18h25l-7-8M38 30H13l7 8"/></svg><span></span></button>
     <button class="pad big" id="pshoot"><svg viewBox="0 0 48 48" class="on"><circle cx="17" cy="31" r="11"/><path d="M17 26.5l4.4 3.2-1.7 5.1h-5.4l-1.7-5.1zM29 19L42 6M42 6h-10M42 6v10"/></svg><svg viewBox="0 0 48 48" class="off"><path d="M7 37h34M10 30l12-6 8-13M22 24l13 6 5-3"/></svg><span></span></button>
   </div>
@@ -50,9 +52,10 @@
     <table class="keys"><thead><tr><th>الزر</th><th>مع الكرة</th><th>بدون الكرة</th></tr></thead><tbody>
       <tr><td><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></td><td>حركة</td><td>حركة</td></tr>
       <tr><td><kbd>Z</kbd></td><td>تمرير نحو اتجاهك</td><td>تبديل اللاعب</td></tr>
-      <tr><td><kbd>X</kbd></td><td>تسديد: اضغط مطولاً للقوة</td><td>زحلقة لقطع الكرة</td></tr>
+      <tr><td><kbd>X</kbd></td><td>تسديد: اضغط مطولاً للقوة</td><td>زحلقة سريعة</td></tr>
       <tr><td><kbd>Shift</kbd></td><td>ركض سريع</td><td>ركض سريع</td></tr></tbody></table>
-    <ul class="touch"><li><b>الإصبع اليسار</b> على الشاشة يحرّك اللاعب.</li><li><b>تمرير</b> و<b>تسديد</b> و<b>ركض</b> أزرار على اليمين، وتتغير وحدها عندما تفقد الكرة.</li><li><b>تسديد</b> مطوّل يعطي قوة أكبر، والاتجاه فوق أو تحت يختار الزاوية.</li></ul>
+    <ul class="touch"><li><b>الإصبع اليسار</b> يحرّك اللاعب من أي مكان، وإذا دفعت العصا للآخر ركض أسرع.</li><li><b>تمرير</b> و<b>تسديد</b> على اليمين، ويصيران <b>تبديل</b> و<b>زحلقة</b> عندما تفقد الكرة.</li><li><b>تسديد</b> مطوّل يعطي قوة أكبر، والاتجاه فوق أو تحت يختار الزاوية.</li></ul>
+    <p>لأخذ الكرة بدون أزرار، التصق بصاحبها لحظة. الخريطة الصغيرة تريك أين زملاؤك.</p>
     <p>التمريرات والقطع تملأ فرشاة فريقك تحت النتيجة. إذا امتلأت، سدّد بقوة لتخرج <b>تسديدة اللون</b>.</p>
     <button class="cta small" data-close><span>فهمت</span></button>
   </section>
@@ -61,6 +64,7 @@
   <section id="half" class="card" hidden><h2 id="ht"></h2><p id="hp"></p><button class="cta small" id="bhalf"><span>نكمل</span></button></section>
   <section id="end" class="card wide" hidden><h2 id="et"></h2><div class="final"><span id="ea"></span><b id="es"></b><span id="eb"></span></div><p id="eg"></p><dl id="est"></dl><div class="stack h"><button class="cta small" id="bagain"><span>مباراة ثانية</span></button><button class="txt" id="bmenu">غيّر الفريق</button></div></section>
 </main>
+</div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

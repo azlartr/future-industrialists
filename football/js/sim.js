@@ -1,6 +1,8 @@
 /* Match engine: rules, ball, players, AI. No drawing and no DOM, so whole matches can be run in Node (tools/simtest.mjs).
    Metres and seconds. x runs along the pitch, z from the near touchline (0) to the far one (10), y is up. */
-export const P = { L: 9.3, D: 10, G0: 3.2, G1: 6.8, GH: 2, R: .11, BOX: 3 };
+export const P = { L: 12.707, D: 10, G0: 3.2, G1: 6.8, GH: 2, R: .098, BOX: 3 };
+/* a shot starts at this strength the moment the button goes down: a short tap is a real shot */
+const TAP = .34;
 const { L, D, G0, G1, GH, R } = P, C = D / 2;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, hyp = Math.hypot, mix = (a, b, t) => a + (b - a) * t;
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
@@ -15,9 +17,9 @@ export const TURF = {
 /* where each player likes to stand, for a side attacking towards +x: keeper, back, near wing, far wing, striker */
 const HOME = [[-.95, 5], [-.54, 5], [-.12, 2.2], [-.1, 7.8], [.2, 5]];
 export const LEVELS = [
-  { v: .88, think: .42, tackle: .8, win: .45, err: 1.5, gkD: .30, gkV: 3.4, gkS: .78, shoot: .7, press: .55 },
-  { v: .97, think: .27, tackle: 1.7, win: .6, err: 1.1, gkD: .21, gkV: 4.3, gkS: .92, shoot: 1, press: .8 },
-  { v: 1.05, think: .16, tackle: 2.8, win: .74, err: .8, gkD: .14, gkV: 5.2, gkS: 1.02, shoot: 1.25, press: 1 }
+  { v: .92, think: .36, tackle: 1.1, win: .5, err: 1.25, gkD: .22, gkV: 4.1, gkS: 1, shoot: 1, press: .65 },
+  { v: 1, think: .24, tackle: 2, win: .64, err: 1, gkD: .16, gkV: 4.9, gkS: 1.12, shoot: 1.2, press: .85 },
+  { v: 1.09, think: .13, tackle: 3.2, win: .8, err: .7, gkD: .09, gkV: 5.8, gkS: 1.22, shoot: 1.45, press: 1 }
 ];
 const MATE = { v: 1, think: .22, tackle: 1.2, win: .6, err: 1, gkD: .19, gkV: 4.5, gkS: .95, shoot: 1, press: .6 };
 
@@ -33,7 +35,7 @@ export class Sim {
     this.all = this.teams.flatMap(T => T.ps); this.ev = []; this.goals = [];
     this.ball = { x: 0, y: R, z: C, vx: 0, vy: 0, vz: 0, a: 0, o: null, last: 0, by: null, recv: null, shot: null, net: false };
     this.lazy = 0; this.in = { x: 0, z: 0, sprint: false, a: false, b: false, bd: false, bu: false };
-    this.ctrl = user < 0 ? null : this.teams[user].ps[4]; this.manual = 0; this.charge = -1; this.buf = null; this.phase = 'wait'; this.pt = 0; this.rs = null; this.first = Math.random() < .5 ? 0 : 1;
+    this.ctrl = user < 0 ? null : this.teams[user].ps[4]; this.manual = 0; this.swt = -9; this.mine = false; this.charge = -1; this.buf = null; this.phase = 'wait'; this.pt = 0; this.rs = null; this.first = Math.random() < .5 ? 0 : 1;
     this.kickoff(this.first); this.phase = 'wait';
   }
   emit(k, o = {}) { this.ev.push({ k, ...o }); }
@@ -86,10 +88,12 @@ export class Sim {
   /* the person always has the player who matters: the one on the ball, or the one who can reach it first */
   pick(force) {
     const T = this.teams[this.user], b = this.ball; if (this.phase === 'restart' && this.rs.t === this.user) { this.ctrl = this.rs.p; return; }
+    const had = this.mine; this.mine = !!(b.o && b.o.t === this.user) || !!(b.recv && b.recv.t === this.user); if (had && !this.mine) { this.manual = 0; force = true; }
     if (b.o && b.o.t === this.user) { this.ctrl = b.o; return; } if (b.recv && b.recv.t === this.user) { this.ctrl = b.recv; return; }
-    if (this.in.a && !force) { const c = this.ctrl, q = this.meet(c), o = T.ps.slice(1).filter(p => p !== c && !this.busy(p)).sort((p, r) => hyp(p.x - q.x, p.z - q.z) - hyp(r.x - q.x, r.z - q.z)); if (o[0]) { this.ctrl = o[0]; this.manual = 1.1; this.emit('switch'); } this.in.a = false; return; }
+    if (this.in.a && !force) { const c = this.ctrl, q = this.meet(c), o = T.ps.slice(1).filter(p => p !== c && !this.busy(p)).sort((p, r) => hyp(p.x - q.x, p.z - q.z) - hyp(r.x - q.x, r.z - q.z)); if (o[0]) { this.ctrl = o[0]; this.manual = 1.6; this.swt = this.time; this.emit('switch'); } this.in.a = false; return; }
     if (this.manual > 0 && !force) return; const f = T.ps.slice(1), d = p => { const q = this.meet(p); return hyp(p.x - q.x, p.z - q.z) + (this.busy(p) ? 1.5 : 0); }; let n = f[0]; for (const p of f) if (d(p) < d(n)) n = p;
-    if (!this.ctrl || this.ctrl.i === 0 || force || (n !== this.ctrl && d(n) < d(this.ctrl) - .9)) this.ctrl = n;
+    // never pull a child out of the person's hands: while they steer, control moves on its own only when somebody else is far better placed
+    const gap = hyp(this.in.x, this.in.z) > .1 ? 2.8 : 1; if (n === this.ctrl) return; if (!this.ctrl || this.ctrl.i === 0 || force || this.busy(this.ctrl) || (this.time - this.swt > .9 && d(n) < d(this.ctrl) - gap)) { this.ctrl = n; this.swt = this.time; }
   }
   busy(p) { return !!p.act && p.act.k !== 'kick'; }
   /* the spot where p can meet the ball */
@@ -112,13 +116,13 @@ export class Sim {
         else { const c = q => q.x * d * .55 + hyp(q.x - p.x, q.z - p.z), e = free.sort((q, r) => c(q) - c(r)).shift(); if (e) {   // each marks somebody of their own
             x = e.x - d * 1.5; z = mix(e.z, C, .25); } }
       } else if (own && p !== b.o && p !== b.recv && this.phase === 'play' && p.i > 1) {   // find space ahead of the ball
-        if ((p.tt -= dt) < 0) { p.tt = rnd(.35, .7); let best = -1e9; for (let i = 0; i < 9; i++) { const X = clamp(b.x + d * rnd(-.6, 4.4), -L + .8, L - .9), Z = p.i === 2 ? rnd(.8, 4.2) : p.i === 3 ? rnd(5.8, 9.2) : rnd(2.8, 7.2), [, q] = this.near(this.teams[1 - T.t].ps, X, Z), s = Math.min(q, 2.2) * 1.2 + (X - b.x) * d * .28 - Math.abs(hyp(X - b.x, Z - b.z) - 4.1) * .45 - Math.max(0, 2.8 - Math.min(...f.filter(q => q !== p).map(q => hyp(q.x - X, q.z - Z)))) * .8 - hyp(X - p.x, Z - p.z) * .16 + this.lane(b.x, b.z, X, Z, T.t) * .8; if (s > best) { best = s; p.tx = X; p.tz = Z; } } }
+        if ((p.tt -= dt) < 0) { p.tt = rnd(.35, .7); let best = -1e9; for (let i = 0; i < 9; i++) { const X = clamp(b.x + d * rnd(-.8, 5.8), -L + .8, L - .9), Z = p.i === 2 ? rnd(.8, 4.2) : p.i === 3 ? rnd(5.8, 9.2) : rnd(2.8, 7.2), [, q] = this.near(this.teams[1 - T.t].ps, X, Z), s = Math.min(q, 2.2) * 1.2 + (X - b.x) * d * .28 - Math.abs(hyp(X - b.x, Z - b.z) - 4.7) * .4 - Math.max(0, 2.8 - Math.min(...f.filter(q => q !== p).map(q => hyp(q.x - X, q.z - Z)))) * .8 - hyp(X - p.x, Z - p.z) * .16 + this.lane(b.x, b.z, X, Z, T.t) * .8; if (s > best) { best = s; p.tx = X; p.tz = Z; } } }
         x = p.tx; z = p.tz;
       }
       p.hx = clamp(x, -L + .5, L - .5); p.hz = clamp(z, .5, D - .5);
     }
     // nobody crowds a team-mate: two of the same side never aim for the same patch of grass
-    if (this.phase === 'play') for (const p of f) if (p !== T.chase && p !== b.o && p !== b.recv) for (const q of f) { if (q === p) continue; const dx = p.hx - q.x, dz = p.hz - q.z, l = hyp(dx, dz) || .01, w = 2.7 - l; if (w > 0) { p.hx = clamp(p.hx + dx / l * w * .7 - d * w * .25, -L + .5, L - .5); p.hz = clamp(p.hz + (Math.abs(dz) > .1 ? dz / l : p.i === 2 ? -1 : 1) * w * .8, .5, D - .5); } }
+    if (this.phase === 'play') for (const p of f) if (p !== T.chase && p !== b.o && p !== b.recv) for (const q of f) { if (q === p) continue; const dx = p.hx - q.x, dz = p.hz - q.z, l = hyp(dx, dz) || .01, w = 3.1 - l; if (w > 0) { p.hx = clamp(p.hx + dx / l * w * .7 - d * w * .25, -L + .5, L - .5); p.hz = clamp(p.hz + (Math.abs(dz) > .1 ? dz / l : p.i === 2 ? -1 : 1) * w * .8, .5, D - .5); } }
   }
   /* 1 when nobody of the other side stands on the line, 0 when it is shut */
   lane(ax, az, bx, bz, t) { const l = hyp(bx - ax, bz - az) || 1; let m = 1; for (const p of this.teams[1 - t].ps) { const u = clamp(((p.x - ax) * (bx - ax) + (p.z - az) * (bz - az)) / l / l, 0, 1); if (u < .06) continue; m = Math.min(m, hyp(ax + (bx - ax) * u - p.x, az + (bz - az) * u - p.z) / (.5 + u * .55)); } return clamp(m, 0, 1); }
@@ -126,8 +130,8 @@ export class Sim {
   /* ---------------------------------------------------------------- one player */
   player(p, dt) {
     // hands off the controls for four seconds: the child plays on alone until a button is touched
-    const T = this.teams[p.t], b = this.ball, me = p === this.ctrl && this.user >= 0 && this.lazy < 4; p.cool -= dt; p.wx = p.wz = 0; p.wv = 3.55 * T.lv.v * p.tr.v;
-    if (p.act) { const a = p.act; a.t += dt; if (a.k === 'kick' && !a.done && a.t >= .12) { a.done = true; a.f(); } if (a.k === 'dive') this.diveMove(p, dt); if (a.t >= a.d) p.act = null; }
+    const T = this.teams[p.t], b = this.ball, me = p === this.ctrl && this.user >= 0 && this.lazy < 4; p.cool -= dt; p.wx = p.wz = 0; p.wv = 3.6 * T.lv.v * p.tr.v;
+    if (p.act) { const a = p.act; a.t += dt; if (a.k === 'kick' && !a.done && a.t >= (me ? .06 : .12)) { a.done = true; a.f(); } if (a.k === 'dive') this.diveMove(p, dt); if (a.t >= a.d) p.act = null; }
     const a = p.act;
     if (this.phase === 'goal') { if (!a) { const s = this.scorer; if (p.t === this.scored && p.i) { if (p !== s && s.t === p.t) { p.wx = s.x - p.x + (p.i - 2.5) * .7; p.wz = s.z - p.z + (p.i % 2 ? .7 : -.7); } if (hyp(p.wx, p.wz) < .9 || this.pt > 1.7) p.act = { k: 'joy', t: rnd(.2), d: 9 }; } else if (this.pt > .5) p.act = { k: p.t === this.scored ? 'joy' : 'sad', t: rnd(.2), d: 9 }; } }
     else if (a && a.k === 'slide') { const v = Math.max(0, 5.6 * (1 - a.t / .5)); p.vx = a.x * v; p.vz = a.z * v; if (!a.hit && a.t < .38 && this.phase === 'play') this.slideHit(p); }
@@ -139,26 +143,37 @@ export class Sim {
     else this.aiFree(p, dt);
     // legs
     if (!a || a.k === 'kick') {
-      const m = hyp(p.wx, p.wz); let v = p.wv * (m > 1 ? 1 : m) * (b.o === p ? .93 : 1); if (a) v *= .35; const tx = m > .05 ? p.wx / m * v : 0, tz = m > .05 ? p.wz / m * v : 0, k = 24 * dt; const dx = tx - p.vx, dz = tz - p.vz, q = hyp(dx, dz); if (q > k) { p.vx += dx / q * k; p.vz += dz / q * k; } else { p.vx = tx; p.vz = tz; }
+      const m = hyp(p.wx, p.wz); let v = p.wv * (m > 1 ? 1 : m) * (b.o === p ? .93 : 1); if (a) v *= .35; const tx = m > .05 ? p.wx / m * v : 0, tz = m > .05 ? p.wz / m * v : 0, k = (me ? 36 : 24) * dt; const dx = tx - p.vx, dz = tz - p.vz, q = hyp(dx, dz); if (q > k) { p.vx += dx / q * k; p.vz += dz / q * k; } else { p.vx = tx; p.vz = tz; }
       if (!a) { if (Math.abs(p.vx) > .5) p.face = Math.sign(p.vx); else if (hyp(p.vx, p.vz) < .4 && b.o !== p && Math.abs(b.x - p.x) > .3) p.face = Math.sign(b.x - p.x); }
     }
-    if (!p.run) p.stam = Math.min(1, p.stam + dt * .2); p.run = false;
-    p.x = clamp(p.x + p.vx * dt, -L - .9, L + .9); p.z = clamp(p.z + p.vz * dt, -.5, D + .4); p.ph = (p.ph + hyp(p.vx, p.vz) * dt / 1.55) % 1;
+    if (!p.run) p.stam = Math.min(1, p.stam + dt * .24); p.run = false;
+    p.x = clamp(p.x + p.vx * dt, -L - .9, L + .9); p.z = clamp(p.z + p.vz * dt, -.5, D + .4); p.ph = (p.ph + hyp(p.vx, p.vz) * dt / 1.36) % 1;
   }
-  sprint(p, dt) { if (p.stam > .04) { p.wv *= 1.32; p.stam -= dt * .26; p.run = true; } }
+  sprint(p, dt) { if (p.stam < .03) p.tired = true; else if (p.stam > .3) p.tired = false; if (!p.tired) { p.wv *= 1.34; p.stam -= dt * .2; p.run = true; } }
   go(p, x, z, stop = .12) { const dx = x - p.x, dz = z - p.z, d = hyp(dx, dz); if (d < stop) return d; const k = Math.min(1, d / .5); p.wx = dx / d * k; p.wz = dz / d * k; return d; }
 
   /* the person's player with the ball: pass on A, hold and release B to shoot */
   userBall(p, dt) {
     const i = this.in; let A = i.a; p.wx = i.x; p.wz = i.z; if (p.i === 0) { p.wx *= .5; p.wz *= .5; p.hold = (p.hold || 0) + dt; if (p.hold > 4) A = true; } if (i.sprint && this.charge < 0 && hyp(i.x, i.z) > .1) this.sprint(p, dt); if (p.act) return;
-    if (this.buf && this.buf.t > this.time) { if (this.buf.k === 'a') { A = true; } else if (!i.b) { this.buf = null; return p.i ? this.shoot(p, .45) : this.punt(p); } else if (this.charge < 0) this.charge = .1; this.buf = null; }
-    if (A) { this.charge = -1; return this.pass(p, i.x, i.z); } if (i.bd) this.charge = 0;
-    if (this.charge >= 0) { this.charge = Math.min(1, this.charge + dt / .8); p.wv *= .8; if (i.bu || !i.b) { const c = this.charge; this.charge = -1; p.i ? this.shoot(p, c, i.z) : this.punt(p); } }
+    if (this.buf && this.buf.t > this.time) { if (this.buf.k === 'a') { A = true; } else if (!i.b) { this.buf = null; return p.i ? this.shoot(p, .5, i.z) : this.punt(p); } else if (this.charge < 0) this.charge = TAP; this.buf = null; }
+    if (A) { this.charge = -1; return this.pass(p, i.x, i.z); } if (i.bd) this.charge = TAP;
+    if (this.charge >= 0) { this.charge = Math.min(1, this.charge + dt * 1.15); p.wv *= .86; if (i.bu || !i.b) { const c = this.charge; this.charge = -1; p.i ? this.shoot(p, c, i.z) : this.punt(p); } }
   }
   userFree(p, dt) {
     const i = this.in, b = this.ball; p.wx = i.x; p.wz = i.z; if (i.sprint && hyp(i.x, i.z) > .1) this.sprint(p, dt); const ours = b.recv === p || (!b.o && b.last === p.t && hyp(b.x - p.x, b.z - p.z) < 3);
-    if (hyp(i.x, i.z) < .1 && (b.recv === p || (!b.o && hyp(b.x - p.x, b.z - p.z) < 1.1))) { const q = this.meet(p); this.go(p, q.x, q.z, .05); }   // step into a pass without steering
+    if (this.phase === 'play') {
+      const q = this.meet(p), dx = q.x - p.x, dz = q.z - p.z, l = hyp(dx, dz) || .01, m = hyp(i.x, i.z), near = !b.o && !b.shot && hyp(b.x - p.x, b.z - p.z);
+      if (b.recv === p) { this.go(p, q.x, q.z, .05); p.wx += i.x * .3; p.wz += i.z * .3; if (l > .8) this.sprint(p, dt); }   // the receiver goes to meet the pass, the stick only leans him
+      else if (near !== false && m < .1 && near < 1.4) this.go(p, q.x, q.z, .05);
+      else if (near !== false && near < 2.4 && m > .1 && (i.x * dx + i.z * dz) / l / m > .45) { p.wx = mix(i.x, dx / l * m, .6); p.wz = mix(i.z, dz / l * m, .6); }   // running roughly at a loose ball is running at it
+      this.press(p, dt);
+    }
     if (i.a && ours) this.buf = { k: 'a', t: this.time + .5 }; if (i.bd) { if (ours || (!b.o && b.y > .7 && hyp(b.x - p.x, b.z - p.z) < 2.5)) this.buf = { k: 'b', t: this.time + .6 }; else if (this.phase === 'play') this.slide(p, i.x, i.z); }
+  }
+  /* standing tackle: shoulder to shoulder with whoever has the ball for a moment, and it is yours. No button */
+  press(p, dt) {
+    const b = this.ball, o = b.o; if (!o || o.t === p.t || o.i === 0 || this.busy(o) || p.cool > 0 || Math.min(hyp(b.x - p.x, b.z - p.z), hyp(o.x - p.x, o.z - p.z)) > .56) { p.close = Math.max(0, (p.close || 0) - dt * 1.5); return; }
+    p.close = (p.close || 0) + dt * p.tr.w; if (p.close < .42) return; p.close = 0; o.cool = .7; o.vx *= .2; o.vz *= .2; b.o = null; this.teams[p.t].st.tackles++; this.ink(p.t, .1); this.emit('tackle', { p, o }); this.gain(p);
   }
   taker(p) {
     const r = this.rs, i = this.in, me = p === this.ctrl && this.user >= 0; if (!r.ready) { const s = Math.sign(r.x) || 1, X = r.kind === 'corner' ? r.x + s * .22 : r.kind === 'goalkick' ? r.x - this.teams[r.t].dir * .3 : r.x - this.teams[r.t].dir * .25, d = this.go(p, X, r.z + (r.kind === 'kickin' ? (r.z < 1 ? -.12 : .12) : 0), .1); p.wv *= 1.35; if (d < .15 || this.pt > 2.2) { r.ready = true; this.pt = Math.min(this.pt, .3); p.vx = p.vz = 0; } return; }
@@ -174,7 +189,7 @@ export class Sim {
   /* the team-mate a pass would go to: the one in the direction you point, if he is free */
   choose(p, ax, az) {
     const T = this.teams[p.t], aim = hyp(ax, az) > .25, d0 = aim ? Math.atan2(az, ax) : Math.atan2(0, p.i ? p.face : T.dir); let best = null, bs = -1e9;
-    for (const m of T.ps) { if (m === p || this.busy(m)) continue; const dx = m.x - p.x, dz = m.z - p.z, l = hyp(dx, dz); if (l < .6) continue; let da = Math.abs(Math.atan2(dz, dx) - d0); if (da > Math.PI) da = 2 * Math.PI - da; const [, op] = this.near(this.teams[1 - p.t].ps, m.x, m.z), s = -da * (aim ? 2.4 : .7) - Math.abs(l - 3.5) * .1 + Math.min(op, 2) * .5 + this.lane(p.x, p.z, m.x, m.z, p.t) * .8 + dx * T.dir * .1 - (m.i ? 0 : 1.6); if (s > bs) { bs = s; best = m; } }
+    for (const m of T.ps) { if (m === p || this.busy(m)) continue; const dx = m.x - p.x, dz = m.z - p.z, l = hyp(dx, dz); if (l < .6) continue; let da = Math.abs(Math.atan2(dz, dx) - d0); if (da > Math.PI) da = 2 * Math.PI - da; const [, op] = this.near(this.teams[1 - p.t].ps, m.x, m.z), s = -da * (aim ? 2.4 : .7) - Math.abs(l - 4.3) * .09 + Math.min(op, 2) * .5 + this.lane(p.x, p.z, m.x, m.z, p.t) * .8 + dx * T.dir * .1 - (m.i ? 0 : 1.6); if (s > bs) { bs = s; best = m; } }
     return best;
   }
   pass(p, ax, az) {
@@ -186,17 +201,17 @@ export class Sim {
     }, .34);
   }
   shoot(p, c, az = 0) {
-    const T = this.teams[p.t], b = this.ball, gx = T.dir * L, k = this.teams[1 - p.t].ps[0], sup = T.ink >= 1 && c >= .7 && (gx - p.x) * T.dir < 10.5, ai = !(p === this.ctrl && this.user >= 0); T.st.shots++;
+    const T = this.teams[p.t], b = this.ball, gx = T.dir * L, k = this.teams[1 - p.t].ps[0], sup = T.ink >= 1 && c >= .7 && (gx - p.x) * T.dir < 13, ai = !(p === this.ctrl && this.user >= 0); T.st.shots++;
     if (sup) { T.ink = 0; this.emit('super', { p }); }
     this.kick(p, gx, () => {
-      const dist = hyp(gx - b.x, C - b.z), sp = (sup ? 18.5 : 9.6 + 6.2 * c) * p.tr.k, side = az ? Math.sign(az) : (k.z > C ? -1 : 1) * (Math.random() < .8 ? 1 : -1), e = (sup ? .1 : .16 + dist * .035 + (this.near(this.teams[1 - p.t].ps, p.x, p.z)[1] < .7 ? .18 : 0)) * (ai ? T.lv.err : .85);
-      const tz = C + side * (G1 - C - .42) + (rnd() + rnd() - 1) * e * 2, ty = sup ? rnd(.6, 1.5) : .22 + c * 1.25 + (rnd() + rnd() - 1) * e * 1.2 + (c > .94 ? rnd(.1, .8) : 0), dx = gx - b.x, dz = tz - b.z, l = hyp(dx, dz) || 1, t = l / sp;
+      const dist = hyp(gx - b.x, C - b.z), sp = (sup ? 19 : 9.8 + 6.6 * c) * p.tr.k, side = Math.abs(az) > .3 ? Math.sign(az) : (k.z > C ? -1 : 1) * (Math.random() < .8 ? 1 : -1), e = (sup ? .1 : .16 + dist * .035 + (this.near(this.teams[1 - p.t].ps, p.x, p.z)[1] < .7 ? .18 : 0)) * (ai ? T.lv.err : .85);
+      const tz = C + side * (G1 - C - .42) + (rnd() + rnd() - 1) * e * 2, ty = sup ? rnd(.6, 1.5) : .22 + c * 1.25 + (rnd() + rnd() - 1) * e * 1.2 + (ai && c > .94 ? rnd(.1, .8) : 0), dx = gx - b.x, dz = tz - b.z, l = hyp(dx, dz) || 1, t = l / sp;
       b.vx = dx / l * sp; b.vz = dz / l * sp; b.vy = (Math.max(R, ty) - b.y + .5 * this.turf.g * t * t) / t; b.shot = { p, t: p.t, sup, at: this.time, z0: b.z, dist, seen: 0 }; b.recv = null; this.ink(p.t, .1); this.emit('shot', { p, c, sup });
     }, .46);
   }
   cross(p) { const b = this.ball, T = this.teams[p.t], m = T.ps.slice(1).filter(q => q !== p).sort((a, c) => Math.abs(a.x - T.dir * (L - 1.6)) - Math.abs(c.x - T.dir * (L - 1.6)))[0]; this.kick(p, m.x, () => { const x = m.x + rnd(-.3, .3), z = m.z + rnd(-.3, .3), l = hyp(x - b.x, z - b.z), t = l / 6.8; b.vx = (x - b.x) / t; b.vz = (z - b.z) / t; b.vy = this.turf.g * t / 2 + .5; b.recv = m; b.rt = this.time + 2; this.emit('pass', { p, l }); }); }
-  punt(p) { const b = this.ball, d = this.teams[p.t].dir; this.kick(p, p.x + d, () => { const t = 1.15; b.vx = d * rnd(8, 10) / t; b.vz = (C + rnd(-3, 3) - b.z) / t; b.vy = this.turf.g * t / 2; this.emit('pass', { p, l: 9 }); }, .46); }
-  slide(p, dx, dz) { if (p.cool > 0) return; const b = this.ball, ex = b.x + (b.o ? b.o.vx * .14 : b.vx * .1) - p.x, ez = b.z + (b.o ? b.o.vz * .14 : b.vz * .1) - p.z, l = hyp(ex, ez), m = hyp(dx, dz); let x = m > .2 ? dx / m : p.face, z = m > .2 ? dz / m : 0; if (l < 2.1 && (m < .2 || (x * ex + z * ez) / l > .2)) { x = ex / l; z = ez / l; } p.act = { k: 'slide', t: 0, d: .74, x, z }; p.face = Math.abs(x) > .12 ? Math.sign(x) : p.face; p.cool = .95; this.emit('slide', { p }); }
+  punt(p) { const b = this.ball, d = this.teams[p.t].dir; this.kick(p, p.x + d, () => { const t = 1.3; b.vx = d * rnd(9.5, 12.5) / t; b.vz = (C + rnd(-3, 3) - b.z) / t; b.vy = this.turf.g * t / 2; this.emit('pass', { p, l: 9 }); }, .46); }
+  slide(p, dx, dz) { if (p.cool > 0) return; const b = this.ball, ex = b.x + (b.o ? b.o.vx * .14 : b.vx * .1) - p.x, ez = b.z + (b.o ? b.o.vz * .14 : b.vz * .1) - p.z, l = hyp(ex, ez), m = hyp(dx, dz); let x = m > .2 ? dx / m : p.face, z = m > .2 ? dz / m : 0; if (l < 2.1 && (m < .2 || (x * ex + z * ez) / l > .2)) { x = ex / l; z = ez / l; } p.act = { k: 'slide', t: 0, d: .66, x, z }; p.face = Math.abs(x) > .12 ? Math.sign(x) : p.face; p.cool = .95; this.emit('slide', { p }); }
   slideHit(p) {
     const b = this.ball, o = b.o; if (hyp(b.x - p.x, b.z - p.z) > .62 || b.y > .6 || (o && (o.t === p.t || o.i === 0))) return; const a = p.act; a.hit = true;
     if (o) { const back = (p.x - o.x) * o.vx + (p.z - o.z) * o.vz < -.2, w = (p === this.ctrl && this.user >= 0 ? .9 : this.teams[p.t].lv.win) * (back ? .7 : 1) * p.tr.w; if (Math.random() > w) { this.emit('miss', { p }); return; } o.act = { k: 'trip', t: 0, d: .75 }; o.cool = 1; if (o === this.ctrl) this.charge = -1; this.teams[p.t].st.tackles++; this.ink(p.t, .14); this.emit('tackle', { p, o }); }
@@ -221,7 +236,7 @@ export class Sim {
     const wide = Math.abs(C - p.z) > 1.7 && (gx - p.x) * d < 1.7;   // beside the goal he turns inside, he does not run along the line
     let ax = (wide ? gx - d * 1.9 : gx) - p.x, az = C - p.z + (p.i === 2 ? -1.2 : p.i === 3 ? 1.2 : 0) * clamp((dg - 3) / 4, 0, 1), l = hyp(ax, az); ax /= l; az /= l; for (const o of O) { const x = p.x - o.x, z = p.z - o.z, q = hyp(x, z); if (q < 2.1 && -x * ax - z * az > -.3) { const k = (2.1 - q) * .75, s = Math.sign(z || rnd(-1, 1)); ax += x / q * k * .45; az += s * k; } }
     if (p.z < .8) az = Math.max(az, .35); if (p.z > D - .8) az = Math.min(az, -.35); p.wx = ax; p.wz = az; const m = hyp(p.wx, p.wz) || 1; p.wx /= m; p.wz /= m; if (op > 1.2 || p.stam > .6) this.sprint(p, dt * .8); if (p.act) return;
-    if ((p.think -= dt) > 0) return; p.think = T.lv.think * rnd(.7, 1.3); const open = this.lane(p.x, p.z, gx, C, p.t);
+    if ((p.think -= dt * (op < 1.15 ? 1 + T.lv.press : 1)) > 0) return; p.think = T.lv.think * rnd(.7, 1.3); const open = this.lane(p.x, p.z, gx, C, p.t);
     if (stuck && dg < 5 && Math.abs(gx - p.x) > .7) return this.shoot(p, clamp(.3 + dg * .06, 0, .8), Math.sign(C - O[0].z) || 1);
     if (dg < 6.2 && Math.abs(gx - p.x) > .7) { let w = (dg < 2.6 ? .85 : dg < 4.2 ? .42 : .12) * (.4 + open * .8) * T.lv.shoot * (1 + this.weary); if (T.ink >= 1 && dg < 6) w = .8; if (Math.random() < w) return this.shoot(p, T.ink >= 1 ? .85 : clamp(rnd(.25, .5) + dg * .05, 0, .88), Math.random() < .6 ? Math.sign(C - O[0].z) || 1 : 0); }
     let bs = -1; for (const q of T.ps) { if (q === p || !q.i || this.busy(q)) continue; const [, o] = this.near(O, q.x, q.z), s = (q.x - p.x) * d * .16 + Math.min(o, 2.4) * .32 + this.lane(p.x, p.z, q.x, q.z, p.t) * .6 - (op > 1.5 ? .95 : op > .9 ? .45 : -.1) - .75; if (s > bs) bs = s; } if (stuck || (bs > 0 && Math.random() < .35 + bs)) { p.still = 0; this.pass(p, 0, 0); }
@@ -237,12 +252,12 @@ export class Sim {
   diveMove(p, dt) { const a = p.act; p.y = Math.max(0, a.h * Math.sin(Math.min(1, a.t / .62) * Math.PI)); if (a.t < .5) { p.vz = a.vz; p.vx = 0; } }
 
   /* ---------------------------------------------------------------- ball */
-  bodies() { const a = this.all; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const p = a[i], q = a[j], dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz * 1.25), m = .64; if (d < m && d > 0 && !(p.act && p.act.k === 'slide') && !(q.act && q.act.k === 'slide')) { const k = (m - d) / d / 2, w = p.i === 0 ? 0 : q.i === 0 ? 2 : 1; p.x -= dx * k * w; p.z -= dz * k * w; q.x += dx * k * (2 - w); q.z += dz * k * (2 - w); } } }
+  bodies() { const a = this.all; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { const p = a[i], q = a[j], dx = q.x - p.x, dz = q.z - p.z, d = hyp(dx, dz * 1.25), m = .55; if (d < m && d > 0 && !(p.act && p.act.k === 'slide') && !(q.act && q.act.k === 'slide')) { const k = (m - d) / d / 2, w = p.i === 0 ? 0 : q.i === 0 ? 2 : 1; p.x -= dx * k * w; p.z -= dz * k * w; q.x += dx * k * (2 - w); q.z += dz * k * (2 - w); } } }
   roll(dt) {
     const b = this.ball, o = b.o; if (this.phase === 'restart') return;
     if (o) {
-      const v = hyp(o.vx, o.vz), held = o.i === 0 && !(o.act && o.act.k === 'kick'); let ux = o.face, uz = 0; if (v > .6) { ux = o.vx / v; uz = o.vz / v; } const k = held ? .2 : .36 + (v > .6 ? .13 * Math.abs(Math.sin(o.ph * Math.PI * 2)) : 0), tx = o.x + (held ? o.face * .2 : ux * k + o.face * .08), tz = o.z + (held ? -.02 : uz * k * .75 - .03), f = 1 - Math.exp(-dt * 20), px = b.x;
-      b.x += (tx - b.x) * f; b.z += (tz - b.z) * f; b.y += ((held ? .56 : R) - b.y) * f; b.vx = o.vx; b.vz = o.vz; b.vy = 0; b.a += (b.x - px) / R; return;
+      const v = hyp(o.vx, o.vz), held = o.i === 0 && !(o.act && o.act.k === 'kick'); let ux = o.face, uz = 0; if (v > .6) { ux = o.vx / v; uz = o.vz / v; } const k = held ? .17 : .31 + (v > .6 ? .11 * Math.abs(Math.sin(o.ph * Math.PI * 2)) : 0), tx = o.x + (held ? o.face * .17 : ux * k + o.face * .08), tz = o.z + (held ? -.02 : uz * k * .75 - .03), f = 1 - Math.exp(-dt * 20), px = b.x;
+      b.x += (tx - b.x) * f; b.z += (tz - b.z) * f; b.y += ((held ? .47 : R) - b.y) * f; b.vx = o.vx; b.vz = o.vz; b.vy = 0; b.a += (b.x - px) / R; return;
     }
     if (b.shot && b.shot.sup) b.z += Math.sin((this.time - b.shot.at) * 9) * 1.1 * dt * Math.min(1, (this.time - b.shot.at) * 3);
     b.vy -= this.turf.g * dt; const x0 = b.x; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; b.a += (b.x - x0) / R * (b.y > .3 ? .6 : 1);
@@ -264,7 +279,7 @@ export class Sim {
     }
     if (best) this.gain(best);
   }
-  gain(p) { const b = this.ball, T = this.teams[p.t]; if (b.recv && b.recv.t === p.t && b.by && b.by.t === p.t && b.by !== p) { T.st.ok++; this.ink(p.t, .07); } b.o = p; b.since = this.time; b.recv = null; b.shot = null; b.last = p.t; p.hold = 0; p.think = T.lv.think * rnd(.5, 1); if (p.t === this.user) { this.ctrl = p; if (this.in.b && this.charge < 0 && p.i) this.charge = 0; } this.emit('gain', { p }); }
+  gain(p) { const b = this.ball, T = this.teams[p.t]; if (b.recv && b.recv.t === p.t && b.by && b.by.t === p.t && b.by !== p) { T.st.ok++; this.ink(p.t, .07); } b.o = p; b.since = this.time; b.recv = null; b.shot = null; b.last = p.t; p.hold = 0; p.think = T.lv.think * rnd(.5, 1); if (p.t === this.user) { this.ctrl = p; if (this.in.b && this.charge < 0 && p.i) this.charge = TAP; } this.emit('gain', { p }); }
   save(p, v) {
     const b = this.ball, T = this.teams[p.t], s = b.shot; T.st.saves++; this.teams[s.t].st.on++; this.ink(p.t, .12); b.last = p.t; b.shot = null;
     if (v < 13.2 && Math.random() < .62) { b.o = p; p.hold = 0; if (!p.act) p.act = { k: 'catch', t: 0, d: .45 }; b.vx = b.vy = b.vz = 0; if (p.t === this.user) this.ctrl = p; this.emit('catch', { p }); }
