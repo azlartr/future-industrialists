@@ -1,0 +1,41 @@
+{
+ "look": {
+  "name": "s2",
+  "w": 896,
+  "h": 560,
+  "seed": 21,
+  "prompt": "Background: a very loose expressive watercolor sketch on rough paper, big wet washes bleeding into each other, dark pigment pooling at the edges, blooms, granulation, dry brush strokes, large patches of bare white paper, shapes only suggested, almost no detail, no ink outlines. A small neighbourhood football pitch in an old courtyard: ochre walls, a balcony with a red curtain, a laundry line, one big tree of yellow-green and grey-green leaf blobs with red flowers, a wooden football goal at the right. Reddish brown ground. Dramatic warm late sunlight, bright golden diagonal light rays crossing the picture from the upper right, dark warm shadows on the left. In front, large in the frame: one boy footballer running to the right and kicking a white leather football, knees high, arms swinging, messy dark brown hair in one chunky shape, mustard yellow football shirt with green collar trim, faded teal shorts with drawn folds, white socks, red canvas football shoes with white laces. The character is flat 2D digital gouache, soft matte texture, no black outlines, body proportions with very long skinny legs and short torso, small simple dot eyes with thin arched eyebrows, open happy mouth, warm orange skin with red cheeks and a big round red ear, a thin white cut-out paper edge along one side of the figure, warm light on it matching the scene. No text, no logos, not 3D."
+ },
+ "courtyard": {
+  "name": "bg0",
+  "w": 1152,
+  "h": 720,
+  "seed": 3,
+  "prompt": "Remove the boy and the football from this painting. Keep the house, balcony, red curtain, tree with red flowers, goal, light rays, dark red ground and torn white paper edges exactly the same, and paint the empty ground and wall where the boy was in the same loose watercolor. No people, no ball.",
+  "refs": [
+   "out/s2.png"
+  ]
+ },
+ "pose": {
+  "name": "run0",
+  "w": 640,
+  "h": 640,
+  "seed": 4,
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the boy from image 2 in the same hand-painted ink and watercolor cartoon style: same messy curly dark brown hair, same face with small dot eyes and a big open happy laughing mouth, rosy cheeks, same mustard yellow shirt with green collar and green sleeve trim, same faded teal shorts, white socks, red canvas shoes with white laces and white soles. Keep exactly the pose, limb angles, size, position and side view of image 1. The boy has exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour.",
+  "refs": [
+   "guide/run0.png",
+   "guide/ref.png"
+  ]
+ },
+ "joy": {
+  "name": "joy1",
+  "w": 640,
+  "h": 640,
+  "seed": 7,
+  "prompt": "Image 1 is a rough colour-block pose guide. Image 2 is a character reference for looks only; ignore its pose. Repaint image 1 as the boy from image 2 in the same hand-painted ink and watercolor cartoon style: same messy curly dark brown hair, same face with small dot eyes and a big open happy laughing mouth, rosy cheeks, same mustard yellow shirt with green collar and green sleeve trim, same faded teal shorts, white socks, red canvas shoes with white laces and white soles. He is jumping for joy with BOTH ARMS RAISED HIGH above his head in a V shape, fists in the air, exactly like image 1. Keep exactly the pose, limb angles, size, position and side view of image 1. The boy has exactly two arms and two legs, as drawn in image 1. No ball, no ground, no shadow. The background is one completely flat solid blue colour.",
+  "refs": [
+   "guide/joy1.png",
+   "guide/ref.png"
+  ]
+ }
+}
