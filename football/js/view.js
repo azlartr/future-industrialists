@@ -1,0 +1,94 @@
+/* Draws one moment of a match: the painted stadium, the children, the ball, wet paint. The stadium picture is half a
+   pitch; the other half is its mirror image. Perspective numbers are the ones the picture was planned with. */
+import { P } from './sim.js';
+import { blob, grain, canvas, css, rgb, seeded, KITS } from './art.js';
+const HZ = -161.5, HC = 5.04, F = 3045, SN = 167.8, X0 = 83, HALF = 1668, { L, D, G0, G1, GH } = P;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t);
+export const SC = z => 1 / (1 / SN + z / F);
+export class View {
+  constructor(cv, pano, ball) {
+    this.cv = cv; this.x = cv.getContext('2d', { alpha: false }); this.pano = pano; this.ballImg = ball; this.cam = 0; this.zoom = 1; this.fx = []; this.stains = []; this.t = 0; this.cheer = 0; this.shake = 0; this.trail = []; this.paint = 1; this.grain = grain(256, 256);
+    const s = this.shadow = canvas(128, 40), q = s.getContext('2d'); q.scale(1, 40 / 128); const g = q.createRadialGradient(64, 64, 10, 64, 64, 62); g.addColorStop(0, 'rgba(18,44,44,.62)'); g.addColorStop(.7, 'rgba(18,48,46,.5)'); g.addColorStop(.86, 'rgba(14,40,42,.55)'); g.addColorStop(1, 'rgba(18,48,46,0)'); q.fillStyle = g; q.fillRect(0, 0, 128, 128);
+    const p = this.sketch = canvas(pano.width / 2 | 0, pano.height / 2 | 0), y = p.getContext('2d'); y.filter = 'grayscale(1) contrast(1.5) brightness(1.55)'; y.drawImage(pano, 0, 0, p.width, p.height); y.filter = 'none'; y.globalAlpha = .45; y.fillStyle = '#f7f1e3'; y.fillRect(0, 0, p.width, p.height);
+    this.dots = {}; this.resize();
+  }
+  resize() { const r = this.cv.getBoundingClientRect(), k = Math.min(window.devicePixelRatio || 1, 2, 1080 / Math.max(1, r.height)); this.cv.width = Math.max(2, Math.round(r.width * k)); this.cv.height = Math.max(2, Math.round(r.height * k)); this.H = 720; this.W = 720 * this.cv.width / this.cv.height; this.k = this.cv.height / 720; }
+  kits(a, b) { this.kit = [a, b]; this.splat = [a, b].map((k, i) => [0, 1, 2].map(j => blob(420, 420, k.c, { seed: 11 + i * 7 + j, shape: 'splat', drops: 26 }))); this.stains = []; this.drop = {}; for (const k of [a, b]) for (const c of [k.c, k.d]) this.drop[c] = [0, 1, 2].map(j => blob(56, 56, c, { seed: 60 + j, rough: 1.2 })); }
+  pr(x, z, y = 0) { const s = SC(z); return [x * s, HZ + HC * s - y * s, s]; }
+
+  picture(img) { const x = this.x, k = img.width / 1792, c = this.cam, w = this.W / this.zoom; for (const m of [1, -1]) { const a = Math.max(0, m > 0 ? c - w / 2 - 6 : -c - w / 2 - 6), b = Math.min(HALF, m > 0 ? c + w / 2 + 6 : -c + w / 2 + 6); if (b <= a) continue; x.save(); x.scale(m, 1); x.drawImage(img, (X0 + a) * k, 0, (b - a) * k, img.height, a - .4, 0, b - a + .8, 720); x.restore(); } }
+
+  /* s: snapshot {ps:[...], b, ctrl, mate, charge}, dt: seconds since the last picture */
+  draw(s, dt, o = {}) {
+    const x = this.x, W = this.W, H = this.H; this.t += dt; const b = s.b, bp = this.pr(b.x, b.z), focus = o.focus ? this.pr(o.focus.x, o.focus.z)[0] : bp[0] + clamp((b.vx || 0) * 16, -110, 110) + (o.off || 0) * W;
+    const Z = o.zoom || 1; this.zoom += (Z - this.zoom) * (1 - Math.exp(-dt * 4)); const lim = Math.max(0, HALF - 6 - W / 2 / this.zoom); this.cam += (clamp(focus, -lim, lim) - this.cam) * (o.snap ? 1 : 1 - Math.exp(-dt * (o.fast || 3.4))); this.cam = clamp(this.cam, -lim, lim);
+    this.shake *= Math.exp(-dt * 7); const sx = Math.sin(this.t * 71) * this.shake, sy = Math.cos(this.t * 63) * this.shake; const fy = o.focus ? clamp(this.pr(o.focus.x, o.focus.z)[1] - 185, H / 2 / this.zoom, H - H / 2 / this.zoom) : H * .56, cy = mix(H / 2, clamp(fy, H / 2 / this.zoom, H - H / 2 / this.zoom), clamp((this.zoom - 1) * 6, 0, 1));
+    x.setTransform(this.k * this.zoom, 0, 0, this.k * this.zoom, this.cv.width / 2 + (sx - this.cam * this.zoom) * this.k, this.cv.height / 2 + (sy - cy * this.zoom) * this.k); x.imageSmoothingQuality = 'high'; this.cy = cy;
+    if (this.paint < 1) { this.picture(this.sketch); this.wash(); } else this.picture(this.pano);
+    if (this.cheer > 0) { this.cheer -= dt; this.wave(); }
+    for (const q of this.stains) { x.save(); const al = Math.min(1, (this.t - q.t) * 3) * q.a, g = Math.min(1, .55 + (this.t - q.t) * 1.6); x.translate(q.x, q.y); x.scale(q.w * g, q.h * g); x.rotate(q.r); x.globalAlpha = al * .72; x.drawImage(q.c, -.5, -.5, 1, 1); x.globalCompositeOperation = 'multiply'; x.globalAlpha = al * .4; x.drawImage(q.c, -.5, -.5, 1, 1); x.restore(); }
+    if (b.net) this.bulge(b);
+    // everyone and everything, far to near
+    for (const p of s.ps) this.shade(p.x, p.z, .37 * (1 - Math.min(.5, p.y * .5)) * (p.f === 'slide' || p.f === 'trip' || p.f === 'kdive' ? 1.6 : 1), .9 - Math.min(.5, p.y * .4)); this.shade(b.x, b.z, .15 * (1 + Math.min(.5, b.y * .25)), .95 - Math.min(.6, b.y * .22));
+    if (s.ctrl) this.ring(s.ctrl, s); if (s.mate) this.target(s.mate);
+    this.ribbon(); const list = [...s.ps.map(p => [p.z, 0, p]), [b.held ? b.z - .3 : b.z - .02, 1, b], [G0 + .01, 2, null]].sort((a, c) => c[0] - a[0]); for (const [, k, p] of list) k === 0 ? this.figure(p) : k === 1 ? this.football(b) : this.sideNet(b);
+    if (s.ctrl) this.pointer(s.ctrl, s); this.effects(dt);
+    x.setTransform(this.k, 0, 0, this.k, 0, 0); this.rays(); if (o.frame) this.frame(o.frame);
+    x.globalCompositeOperation = 'multiply'; x.fillStyle = this.gp ||= x.createPattern(this.grain, 'repeat'); x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'source-over';
+  }
+  shade(X, Z, r, a) { const [x, y, s] = this.pr(X, Z), w = r * s * 2; this.x.save(); this.x.globalCompositeOperation = 'multiply'; this.x.globalAlpha = a; this.x.drawImage(this.shadow, x - w / 2 - w * .06, y - w * .13, w, w * .27); this.x.restore(); }
+  figure(p) {
+    const f = this.dress[p.t][p.c]; let i = f[p.f] || f.idle || f.kidle; const x = this.x, [X, Y, s] = this.pr(p.x, p.z, p.y), S = 1.55 * s * (p.f === 'joy1' || p.f === 'joy2' ? 1.08 : 1) * (p.c === 'keeper' ? 1.05 : 1); x.save(); x.translate(X, Y); x.scale(p.face * (p.sx || 1), p.sy || 1); if (p.rot) { x.translate(0, -S * .38); x.rotate(p.rot); x.translate(0, S * .38); } if (p.a !== undefined) x.globalAlpha = p.a; x.drawImage(i.c, (i.x - .47) * S, (i.y - .911) * S, i.w * S, i.h * S); x.restore();
+  }
+  football(b) { const x = this.x, [X, Y, s] = this.pr(b.x, b.z, b.y - P.R), r = P.R * s * 1.04; x.save(); x.translate(X, Y - r); x.rotate(b.a % 6.2832); x.drawImage(this.ballImg, -r, -r, 2 * r, 2 * r); x.rotate(-(b.a % 6.2832)); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(96,92,132,.34)'; x.beginPath(); x.arc(0, 0, r * .97, 0, 7); x.arc(r * .34, -r * .36, r * .98, 0, 7, true); x.fill('evenodd'); x.restore(); }
+  /* an inked ring under the player you control, with the sprint left in the legs drawn as its length */
+  ring(p) { const x = this.x, [X, Y, s] = this.pr(p.x, p.z), r = .46 * s; x.save(); x.translate(X, Y - 2); x.scale(1, .34); x.lineCap = 'round'; x.lineWidth = 7; x.strokeStyle = 'rgba(255,250,235,.55)'; x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); x.lineWidth = 8.5; x.strokeStyle = this.kit[p.t].id === 'coconut' ? '#5b4636' : this.kit[p.t].c; x.beginPath(); x.arc(0, 0, r, Math.PI / 2 - Math.PI * p.stam, Math.PI / 2 + Math.PI * p.stam); x.stroke(); x.restore(); }
+  target(p) { const x = this.x, [X, Y, s] = this.pr(p.x, p.z); x.save(); x.translate(X, Y - 2); x.scale(1, .34); x.rotate(this.t * 1.4); x.setLineDash([15, 13]); x.lineWidth = 5.5; x.strokeStyle = 'rgba(255,250,235,.95)'; x.beginPath(); x.arc(0, 0, .42 * s, 0, 7); x.stroke(); x.restore(); }
+  pointer(p, s) {
+    const x = this.x, [X, Y, k] = this.pr(p.x, p.z, p.y), y = Y - 1.42 * k + Math.sin(this.t * 5) * 3; x.save(); x.translate(X, y);
+    if (s.charge >= 0) {   // the brush presses harder the longer you hold
+      const w = 96, c = s.charge, hot = s.ink >= 1; x.lineCap = 'round'; x.lineWidth = 15; x.strokeStyle = 'rgba(38,28,30,.8)'; x.beginPath(); x.moveTo(-w / 2, 0); x.lineTo(w / 2, 0); x.stroke(); x.lineWidth = 10; x.strokeStyle = '#fbf4e2'; x.stroke(); if (hot) { x.strokeStyle = 'rgba(200,50,47,.45)'; x.lineWidth = 3; x.beginPath(); x.moveTo(-w / 2 + w * .7, -9); x.lineTo(-w / 2 + w * .7, 9); x.stroke(); }
+      x.fillStyle = hot && c >= .7 ? (Math.sin(this.t * 30) > 0 ? '#ffd34d' : this.kit[p.t].c) : c > .94 ? '#c8322f' : this.kit[p.t].id === 'coconut' ? '#5b4636' : this.kit[p.t].c; x.beginPath(); x.moveTo(-w / 2, -1.5); x.lineTo(-w / 2 + w * c, -1.5 - 4.5 * c); x.arc(-w / 2 + w * c, 0, 1.5 + 4.5 * c, -1.57, 1.57); x.lineTo(-w / 2, 1.5); x.fill();
+    } else { x.fillStyle = '#2b2226'; x.beginPath(); x.moveTo(-13, -13); x.quadraticCurveTo(0, -17, 13, -13); x.quadraticCurveTo(6, -2, 0, 5); x.quadraticCurveTo(-6, -2, -13, -13); x.fill(); x.fillStyle = this.kit[p.t].c; x.beginPath(); x.moveTo(-8, -11); x.quadraticCurveTo(0, -13.5, 8, -11); x.quadraticCurveTo(4, -3, 0, 1); x.quadraticCurveTo(-4, -3, -8, -11); x.fill(); } x.restore();
+  }
+  /* the near side of the net and the near post stand in front of a ball that is in the goal */
+  sideNet(b) { const c = this.pano.width / 1792, x = this.x, m = b.x < 0 ? -1 : 1; if (Math.abs(b.x) < L - 1.6) return; x.save(); x.scale(m, 1); const clip = (pts, a) => { x.save(); x.globalAlpha = a; x.beginPath(); pts.forEach(p => x.lineTo(p[0] - X0, p[1])); x.closePath(); x.clip(); x.drawImage(this.pano, 1400 * c, 190 * c, 220 * c, 380 * c, 1400 - X0, 190, 220, 380); x.restore(); }; if (b.net) clip([[1427, 272], [1508, 274], [1599, 558], [1427, 558]], .38); clip([[1412, 262], [1428, 262], [1428, 559], [1412, 559]], 1); x.restore(); }
+  bulge(b) { const g = b.hit = (b.hit ?? this.t), u = this.t - g; if (u > .9) return; const e = Math.exp(-u * 5) * Math.cos(u * 20), x = this.x, m = Math.sign(b.x), [X, Y] = this.pr(m * (L + .8), clamp(b.z, G0, G1), Math.min(1.4, b.y + .2)), k = this.pano.width / 1792, r = 70; x.save(); x.beginPath(); x.ellipse(X, Y, r, r * .9, 0, 0, 7); x.clip(); x.translate(X, Y); x.scale(1 + e * .16, 1 + e * .16); x.translate(-X + m * e * 9, -Y); this.picture(this.pano); x.restore(); }
+  wave() { const x = this.x, k = this.pano.width / 1792, a = Math.min(1, this.cheer) * 9, w = 26, vis = this.W / 2 / this.zoom; for (const m of [1, -1]) { x.save(); x.scale(m, 1); for (let u = 0; u < 915; u += w) { const X = u; if (Math.abs(m * X - this.cam) > vis + w) continue; const dy = Math.max(0, Math.sin(this.t * 9 - u * .022 * m)) * a; x.drawImage(this.pano, (X0 + X) * k, 100 * k, w * k, 212 * k, X, 100 - dy, w + .6, 212 + dy); } x.restore(); } }
+  wash() { const x = this.x, p = sm(clamp(this.paint, 0, 1)), R = seeded(9); x.save(); x.beginPath(); for (let j = 0; j < 7; j++) { const X = this.cam + (R() - .5) * this.W * .9, Y = R() * 720, r = p * (260 + R() * 520) * 1.25; x.moveTo(X + r, Y); for (let i = 1; i <= 26; i++) { const a = i / 26 * 6.2832, q = r * (1 + Math.sin(a * 5 + j) * .06 + Math.sin(a * 11 + j * 2) * .035 + Math.sin(a * 23 + j) * .015); x.lineTo(X + Math.cos(a) * q, Y + Math.sin(a) * q); } } x.clip(); this.picture(this.pano); x.restore(); }
+  rays() { const x = this.x, t = this.t; x.save(); x.globalCompositeOperation = 'screen'; x.translate(this.W + 60 - this.cam * .05, -70); x.rotate(2.32); for (let i = 0; i < 6; i++) { const a = .085 + .05 * Math.sin(t * .9 + i * 1.9), y = -170 + i * 66, h = x.createLinearGradient(0, 0, 940, 0); h.addColorStop(0, `rgba(255,216,120,${a * 1.5})`); h.addColorStop(1, 'rgba(255,190,80,0)'); x.fillStyle = h; x.beginPath(); x.moveTo(0, y); x.lineTo(1000, y * 1.35 - 16); x.lineTo(1000, y * 1.35 + 30 + i * 3); x.lineTo(0, y + 15 + i % 3 * 8); x.fill(); } x.restore(); }
+  frame(a) { const x = this.x, W = this.W, H = 720, m = 22 * a; x.save(); x.strokeStyle = '#fbf5e6'; x.lineWidth = m * 2; x.strokeRect(0, 0, W, H); x.strokeStyle = 'rgba(43,34,38,.85)'; x.lineWidth = 2.6; x.lineJoin = 'round'; const R = seeded(5); x.beginPath(); for (const [p, q, X, Y] of [[m, m, W - m, m], [W - m, m, W - m, H - m], [W - m, H - m, m, H - m], [m, H - m, m, m]]) { x.moveTo(p, q); for (let i = 1; i <= 14; i++) x.lineTo(mix(p, X, i / 14) + (R() - .5) * 3, mix(q, Y, i / 14) + (R() - .5) * 3); } x.stroke(); x.restore(); }
+
+  /* ---- paint that flies ---- */
+  splash(X, Z, y, color, n = 16, v = 3.2, size = 1) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, u = v * (.3 + Math.random()); this.fx.push({ k: 'd', x: X, y, z: Z, vx: Math.cos(a) * u, vz: Math.sin(a) * u * .5, vy: 1 + Math.random() * v * .9, r: (.018 + Math.random() * .05) * size, c: color, t: 0, d: .9 + Math.random() * .6 }); } }
+  puff(X, Z, n = 5) { for (let i = 0; i < n; i++) this.fx.push({ k: 'p', x: X + (Math.random() - .5) * .3, y: .05, z: Z, vx: (Math.random() - .5) * 1.4, vz: 0, vy: .3 + Math.random() * .5, r: .07 + Math.random() * .08, c: '#e9e2b8', t: 0, d: .45 }); }
+  burst(X, Z, y) { this.fx.push({ k: 'b', x: X, y, z: Z, t: 0, d: .16, vx: 0, vz: 0, vy: 0, r: .3, c: '#fff4cf' }); }
+  stain(X, Z, y, team) { const [x, Y, s] = this.pr(X, Z, y), n = this.stains.length; this.stains.push({ x, y: Y, w: 2.5 * s, h: 1.02 * s, r: n * 1.3, a: .8, c: this.splat[team][n % 3], t: this.t }); }
+  effects(dt) {
+    const x = this.x; this.fx = this.fx.filter(p => (p.t += dt) < p.d); for (const p of this.fx) {
+      if (p.k === 'd') { p.vy -= 9 * dt; if (p.y <= 0 && p.vy < 0) { p.y = 0; p.vx = p.vy = p.vz = 0; } } p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; const [X, Y, s] = this.pr(p.x, clamp(p.z, -1, D + 2), p.y), u = p.t / p.d; x.globalAlpha = Math.min(1, (1 - u) * 2) * (p.k === 'p' ? .5 : .92);
+      if (p.k === 'b') { x.save(); x.translate(X, Y); x.strokeStyle = p.c; x.lineCap = 'round'; x.lineWidth = 7 * (1 - u) + 1; for (let i = 0; i < 9; i++) { const a = i * .698 + .2; x.beginPath(); x.moveTo(Math.cos(a) * (16 + u * 26), Math.sin(a) * (16 + u * 26)); x.lineTo(Math.cos(a) * (30 + u * 48), Math.sin(a) * (30 + u * 48)); x.stroke(); } x.restore(); }
+      else { const r = p.r * s * (p.k === 'p' ? 1 + u * 1.6 : 1), sp = Math.hypot(p.vx, p.vy), D = this.drop?.[p.c]; if (D && r > 2.5) { const g = p.y <= 0 ? .5 : 1; x.save(); x.translate(X, Y); x.rotate(p.y <= 0 ? 0 : -Math.atan2(p.vy, p.vx || .01)); x.drawImage(D[p.r * 997 % 3 | 0], -r * 1.15 * (1 + Math.min(.9, sp * .14)), -r * 1.15 * g, 2.3 * r * (1 + Math.min(.9, sp * .14)), 2.3 * r * g); x.restore(); continue; } x.fillStyle = p.c; x.beginPath(); x.ellipse(X, Y, r * (1 + Math.min(.9, sp * .12)), p.y <= 0 && p.k === 'd' ? r * .45 : r, -Math.atan2(p.vy, p.vx || .01), 0, 7); x.fill(); } } x.globalAlpha = 1;
+  }
+  /* a brush stroke that follows a hard shot; the team's own colour, thick and dripping, behind a super shot */
+  mark(b, team, sup) { this.trail.push({ x: b.x, y: b.y, z: b.z, t: this.t, s: sup, c: team }); }
+  ribbon() {
+    const x = this.x; this.trail = this.trail.filter(p => this.t - p.t < (p.s ? 1.3 : .32)); const n = this.trail.length; if (n < 2) return; x.save(); x.lineCap = 'round'; for (let i = 1; i < n; i++) { const a = this.trail[i - 1], b = this.trail[i]; if (b.t - a.t > .12) continue; const [X, Y, s] = this.pr(a.x, a.z, a.y), [U, V] = this.pr(b.x, b.z, b.y), age = (this.t - b.t) / (b.s ? 1.3 : .32), w = (b.s ? .2 : .13) * s * (1 - age * .55); if (b.s) { x.globalAlpha = (1 - age) * .9; x.strokeStyle = this.kit[b.c].c; x.lineWidth = w * (1.5 + Math.sin(i * 1.7) * .16); x.beginPath(); x.moveTo(X, Y); x.lineTo(U, V); x.stroke(); x.strokeStyle = this.kit[b.c].d; x.globalAlpha *= .5; x.lineWidth = w * .16; for (const o of [-.5, -.1, .38]) { x.beginPath(); x.moveTo(X, Y + o * w); x.lineTo(U, V + o * w); x.stroke(); } if (i % 5 === 0) { x.lineWidth = w * .2; x.strokeStyle = this.kit[b.c].c; x.globalAlpha = (1 - age) * .9; x.beginPath(); x.moveTo(X, Y + w * .5); x.lineTo(X, Y + w * .5 + age * 70); x.stroke(); } } else { x.globalAlpha = (1 - age) * .5; x.strokeStyle = '#fff8e2'; x.lineWidth = w; x.beginPath(); x.moveTo(X, Y); x.lineTo(U, V); x.stroke(); } } x.restore();
+  }
+}
+
+/* which drawing shows what a player is doing */
+export function pose(p, t, held) {
+  const a = p.act, v = Math.hypot(p.vx, p.vz), o = { t: p.t, i: p.i, c: ['keeper', 'jad', 'girl', 'boy'][p.i], x: p.x, z: p.z, y: p.y, face: p.face, stam: p.stam, f: 'idle' }, k = p.i === 0;
+  if (a) {
+    if (a.k === 'kick') o.f = a.t < .1 ? 'kick1' : a.t < .22 ? 'kick3' : a.t < .33 && !k ? 'kick4' : 'kick5';
+    else if (a.k === 'slide') { o.f = a.t < .55 ? 'slide' : 'idle'; }
+    else if (a.k === 'trip') o.f = a.t < .62 ? 'trip' : 'sad'; else if (a.k === 'sad') { o.f = 'sad'; o.sy = 1 + Math.sin(t * 2 + p.i) * .008; }
+    else if (a.k === 'joy') { const u = (a.t * 1.25 + p.i * .21) % 1; if (k) { o.f = u < .3 ? 'kidle' : 'joy1'; } else o.f = u < .2 ? 'joy0' : u < .6 ? 'joy1' : 'joy2'; if (u > .2) { const w = (u - .2) / .8; o.y = .34 * 4 * w * (1 - w); } }
+    else if (a.k === 'dive') { if (a.t > .74) o.f = 'kstep'; else { o.f = 'kdive'; const g = p.face, near = a.s < 0; o.face = near ? g * -1 : g; const up = clamp(1 - a.t / .3, 0, 1) * .5; o.rot = (near ? .42 : -.42) + (near ? -up : -up * .4); if (a.t > .5) o.rot *= 1 - (a.t - .5) / .24; } }
+    else if (a.k === 'jump') o.f = a.t < .7 ? 'kjump' : 'kidle'; else if (a.k === 'catch') o.f = 'kcatch';
+  } else if (k && held) o.f = 'kcatch';
+  else if (v > (k ? 1.5 : .55)) { const i = Math.floor(p.ph * 8) % 8; o.f = 'run' + (k ? i & 6 : i); }
+  else if (k) { o.f = v > .3 && Math.floor(p.ph * 6) % 2 ? 'kstep' : 'kidle'; o.sy = 1 + Math.sin(t * 5) * .012; } else { o.f = 'idle'; o.sy = 1 + Math.sin(t * 3.4 + p.i * 1.7 + p.t) * .011; }
+  return o;
+}

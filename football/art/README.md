@@ -1,10 +1,7 @@
-# Watercolour look: approved sample and motion test
+# الرسومات
 
-- `approved-look.webp`: the picture the look was chosen from.
-- `courtyard.webp`: the same courtyard without the player.
-- `sprites/`: the boy, cut out: `run0-7` (cycle), `kick0-5`, `joy0-2`.
-- `motion-test.html`: runs in, shoots, celebrates. Open it through a local web server.
-- `tools/`: `pose.py` draws rough pose guides, `gen.py` repaints them as the boy with the prompts in `prompts.json`, `key.py` cuts the figure out, `film.js` records a clip.
+- `approved-look.webp` الصورة التي اعتُمد منها الشكل، و`motion-test.html` أول تجربة حركة (في ساحة، قبل الملعب).
+- `tools/pose.py` و`pose2.py` و`pano.py` و`crowd.py` و`ballguide.py` ترسم مخططات أولية، ثم `gen.py` يعيد رسمها بالألوان المائية حسب النصوص في `prompts.json` و`prompts-game.json`.
+- `tools/swap.py` يركّب رأس البنت والولد الثاني على حركات الولد. `key.py` و`pack.py` يقصّان الرسومات ويحفظانها للعبة.
 
-Painted locally with FLUX.2 [klein] 4B by Black Forest Labs (Apache 2.0, weights not included).
-`sprites/run1` joins the top of `run0` to the legs of `run5`.
+رُسمت محلياً بنموذج FLUX.2 [klein] 4B من Black Forest Labs (رخصة Apache 2.0، والنموذج نفسه غير مرفق).

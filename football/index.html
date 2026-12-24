@@ -2,119 +2,57 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<title>في التسعين</title>
-<meta name="claude:search" content="لعبة كرة قدم ثلاثية الأبعاد بستايل أنيمي (cel shading): ستة ضد ستة، ثمانية منتخبات لمناطق السعودية، ولكل منطقة ملعبها وتسديدتها الخارقة. فيها مباراة سريعة وكأس مناطق وتدريب، وتلعب بالكيبورد أو اللمس أو يد التحكم. Anime arcade football game in Arabic, similar in genre to Captain Tsubasa and Inazuma Eleven style soccer.">
-<meta name="theme-color" content="#1a1322">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23e0243b'/%3E%3Cpath d='M5 28V5h22' fill='none' stroke='%23fff' stroke-width='4'/%3E%3Ccircle cx='17' cy='17' r='6' fill='%23fff' stroke='%231a1322' stroke-width='2'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/ui.css">
+<title>ملعب الألوان</title>
+<meta name="claude:search" content="لعبة كرة قدم للأطفال والكبار مرسومة بالألوان المائية. تختار لون فريقك وتلعب مباراة من شوطين ضد الجهاز، ثلاثة لاعبين وحارس لكل فريق. تعمل بلوحة المفاتيح واللمس ويد التحكم.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="css/game.css">
 </head>
 <body>
-<canvas id="c" aria-label="ملعب المباراة"></canvas>
+<main id="game" data-s="load">
+  <canvas id="c" aria-label="الملعب"></canvas>
+  <div id="edge" aria-hidden="true"></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
 
-<div id="hud" hidden>
-  <div class="bug" dir="rtl">
-    <div class="side" id="s0"><img alt=""><b></b><i class="en"><u></u></i></div>
-    <div class="mid"><output id="score">0 : 0</output><span id="clock">00:00</span></div>
-    <div class="side" id="s1"><i class="en"><u></u></i><b></b><img alt=""></div>
+  <section id="load"><b>ملعب الألوان</b><div class="bar"><i id="bar"></i></div><span id="loadt">نجهّز الألوان</span></section>
+
+  <header id="hud" hidden>
+    <button class="mini" id="bpause" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+    <div id="score"><span class="tm" id="ta"></span><b id="sa">0</b><span id="clock">1:00</span><b id="sb">0</b><span class="tm" id="tb"></span><i class="ink" id="ia"></i><i class="ink" id="ib"></i></div>
+    <button class="mini" id="bsound" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10z"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/></svg></button>
+  </header>
+  <div id="say" aria-live="polite"></div>
+  <div id="tip"></div>
+
+  <div id="pads" hidden>
+    <button class="pad" id="prun"><svg viewBox="0 0 48 48"><path d="M10 34l9-9-9-9M22 34l9-9-9-9"/></svg><span>ركض</span></button>
+    <button class="pad" id="ppass"><svg viewBox="0 0 48 48" class="on"><path d="M8 30c8-12 20-14 31-9M32 12l8 9-10 7"/></svg><svg viewBox="0 0 48 48" class="off"><path d="M10 18h25l-7-8M38 30H13l7 8"/></svg><span></span></button>
+    <button class="pad big" id="pshoot"><svg viewBox="0 0 48 48" class="on"><circle cx="17" cy="31" r="11"/><path d="M17 26.5l4.4 3.2-1.7 5.1h-5.4l-1.7-5.1zM29 19L42 6M42 6h-10M42 6v10"/></svg><svg viewBox="0 0 48 48" class="off"><path d="M7 37h34M10 30l12-6 8-13M22 24l13 6 5-3"/></svg><span></span></button>
   </div>
-  <button class="ib" id="bPause" aria-label="إيقاف مؤقت"><svg viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
-  <div id="tag"><b></b><i><u></u></i></div>
-  <canvas id="radar" width="260" height="172"></canvas>
-  <p id="say" role="status"></p>
-  <div id="tasks" hidden></div>
-  <div id="stick"><div class="base"><div class="nub"></div></div></div>
-  <div class="acts" dir="ltr">
-    <button data-act="super" id="aSuper" disabled><svg viewBox="0 0 24 24"><path d="M13.5 1 4 14h6l-2 9L20 9h-7z"/></svg></button>
-    <button data-act="lob" id="aLob">بينية</button>
-    <button data-act="pass" id="aPass">تمرير</button>
-    <button data-act="shoot" id="aShoot">تسديد</button>
-  </div>
-</div>
 
-<div id="cut" aria-hidden="true"><canvas width="1600" height="420"></canvas></div>
-<div id="pow" aria-hidden="true"></div>
-<div id="qte" aria-hidden="true"><i class="t"></i><i class="r"></i><b></b></div>
-<div id="call" aria-live="polite"></div>
-<div id="bars" aria-hidden="true"><span></span><em>إعادة</em></div>
-
-<main id="screens">
-  <section id="title" class="scr">
-    <div class="pane">
-      <h1 class="logo"><svg class="ball" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" fill="#fff" stroke="#1a1322" stroke-width="5"/><path d="m32 20 11 8-4 13H25l-4-13z" fill="#1a1322"/><path d="M32 20V6M43 28l14-5M39 41l8 13M25 41l-8 13M21 28 7 23" stroke="#1a1322" stroke-width="4"/></svg><span>في التسعين</span></h1>
-      <p class="tl">ثمانية منتخبات، وكل منطقة تسدد بطبيعتها.</p>
-      <nav>
-        <button class="btn red" data-go="quick">مباراة سريعة</button>
-        <button class="btn" data-go="cup">كأس المناطق</button>
-        <button class="btn sm" data-go="train">التدريب</button>
-        <button class="btn sm" data-go="how">طريقة اللعب</button>
-      </nav>
-    </div>
+  <section id="menu" class="sheet" hidden>
+    <h1>ملعب الألوان</h1>
+    <div class="row"><h2>لون فريقك</h2><div class="pans" id="pa" role="radiogroup" aria-label="لون فريقك"></div></div>
+    <div class="row"><h2>لون الخصم</h2><div class="pans" id="pb" role="radiogroup" aria-label="لون الخصم"></div></div>
+    <div class="row"><h2>قوة الخصم</h2><div class="lv" id="lv" role="radiogroup" aria-label="قوة الخصم"><button data-l="0">خفيف</button><button data-l="1">متوسط</button><button data-l="2">قوي</button></div></div>
+    <div class="go"><button class="cta" id="bplay"><span>يلا نلعب</span></button><button class="txt" id="bhow">كيف ألعب؟</button></div>
   </section>
 
-  <section id="teams" class="scr">
-    <div class="pane">
-      <h2 id="tH"></h2>
-      <div class="grid" id="tG"></div>
-      <div class="info"><h3 id="tN"></h3><div class="stats" id="tS"></div><p class="pw"><b id="tP"></b><span id="tD"></span></p></div>
-      <div class="row"><button class="btn red" id="tOK"></button><button class="btn sm" data-go="back">رجوع</button></div>
-    </div>
+  <section id="how" class="card" hidden>
+    <h2>كيف ألعب؟</h2>
+    <table class="keys"><thead><tr><th>الزر</th><th>مع الكرة</th><th>بدون الكرة</th></tr></thead><tbody>
+      <tr><td><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd></td><td>حركة</td><td>حركة</td></tr>
+      <tr><td><kbd>Z</kbd></td><td>تمرير نحو اتجاهك</td><td>تبديل اللاعب</td></tr>
+      <tr><td><kbd>X</kbd></td><td>تسديد: اضغط مطولاً للقوة</td><td>زحلقة لقطع الكرة</td></tr>
+      <tr><td><kbd>Shift</kbd></td><td>ركض سريع</td><td>ركض سريع</td></tr></tbody></table>
+    <ul class="touch"><li><b>الإصبع اليسار</b> على الشاشة يحرّك اللاعب.</li><li><b>تمرير</b> و<b>تسديد</b> و<b>ركض</b> أزرار على اليمين، وتتغير وحدها عندما تفقد الكرة.</li><li><b>تسديد</b> مطوّل يعطي قوة أكبر، والاتجاه فوق أو تحت يختار الزاوية.</li></ul>
+    <p>التمريرات والقطع تملأ فرشاة فريقك تحت النتيجة. إذا امتلأت، سدّد بقوة لتخرج <b>تسديدة اللون</b>.</p>
+    <button class="cta small" data-close><span>فهمت</span></button>
   </section>
 
-  <section id="setup" class="scr">
-    <div class="pane">
-      <h2>ضبط المباراة</h2>
-      <div class="vs" id="uV"></div>
-      <fieldset><legend>المستوى</legend><div class="seg" id="uL"></div></fieldset>
-      <fieldset><legend>مدة المباراة</legend><div class="seg" id="uT"></div></fieldset>
-      <fieldset id="uSF"><legend>الملعب</legend><div class="seg wrap" id="uS"></div></fieldset>
-      <div class="row"><button class="btn red" id="uOK">ابدأ المباراة</button><button class="btn sm" data-go="back">رجوع</button></div>
-    </div>
-  </section>
-
-  <section id="cup" class="scr">
-    <div class="pane wide">
-      <h2 id="cH">كأس المناطق</h2>
-      <div class="brk" id="cB"></div>
-      <div class="row"><button class="btn red" id="cOK"></button><button class="btn sm" id="cNew">كأس جديدة</button><button class="btn sm" data-go="title">القائمة</button></div>
-    </div>
-  </section>
-
-  <section id="how" class="scr">
-    <div class="pane wide">
-      <h2>طريقة اللعب</h2>
-      <div class="keys" id="hK"></div>
-      <ul class="tips">
-        <li>اضغط زر التسديد مطولاً: كلما طال الضغط ارتفعت الكرة. إذا أفلتّه داخل المنطقة الصفراء من المؤشر خرجت تسديدة مثالية.</li>
-        <li>إذا كانت الكرة في الهواء وضغطت تسديد: رأسية أو طائرة، ومقصّية إذا كان ظهرك للمرمى.</li>
-        <li>مؤشر الطاقة يمتلئ مع التمرير وقطع الكرة. إذا امتلأ أطلق تسديدة منطقتك الخارقة.</li>
-        <li>عند التسديدة الخارقة تظهر حلقة تصغر: اضغط أي زر لحظة انطباقها. هذا يقوّي تسديدتك، ويقوّي حارسك إذا كانت عليك.</li>
-        <li>لا يوجد تسلل. الزحلقة من دون لمس الكرة خطأ، وداخل المنطقة ركلة جزاء.</li>
-      </ul>
-      <p class="cred">المنتخبات واللاعبون من الخيال. الخطوط Lalezar وRakkas وReadex Pro برخصة OFL، ومكتبة الرسم three.js برخصة MIT.</p>
-      <div class="row"><button class="btn red" data-go="back">تمام</button></div>
-    </div>
-  </section>
-
-  <section id="pause" class="scr dim">
-    <div class="pane mini"><h2>استراحة</h2><nav><button class="btn red" id="pGo">كمّل اللعب</button><button class="btn" data-go="how">طريقة اللعب</button><button class="btn" id="pRe">أعد المباراة</button><button class="btn" id="pOut">اخرج للقائمة</button></nav></div>
-  </section>
-
-  <section id="res" class="scr">
-    <div class="pane">
-      <h2 id="rH"></h2>
-      <div class="big" id="rS"></div>
-      <div class="gl" id="rG"></div>
-      <div class="cmp" id="rC"></div>
-      <p class="mvp" id="rM"></p>
-      <div class="row" id="rB"></div>
-    </div>
-  </section>
+  <section id="pause" class="card" hidden><h2>استراحة قصيرة</h2><div class="stack"><button class="cta small" id="bres"><span>أكمل اللعب</span></button><button class="txt" id="bhow2">كيف ألعب؟</button><button class="txt" id="bquit">اخرج من المباراة</button></div></section>
+  <section id="half" class="card" hidden><h2 id="ht"></h2><p id="hp"></p><button class="cta small" id="bhalf"><span>نكمل</span></button></section>
+  <section id="end" class="card wide" hidden><h2 id="et"></h2><div class="final"><span id="ea"></span><b id="es"></b><span id="eb"></span></div><p id="eg"></p><dl id="est"></dl><div class="stack h"><button class="cta small" id="bagain"><span>مباراة ثانية</span></button><button class="txt" id="bmenu">غيّر الفريق</button></div></section>
 </main>
-<button class="ib" id="bSnd" aria-label="الصوت"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="m16 9 5 6m0-6-5 6"/></svg></button>
-<div id="wipe" aria-hidden="true"><i></i><i></i><i></i></div>
-<div id="load"><h1>في التسعين</h1><p id="lT">يجهّز الملعب…</p><div class="bar"><u id="lB"></u></div></div>
-<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
