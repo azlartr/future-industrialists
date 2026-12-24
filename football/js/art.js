@@ -7,7 +7,9 @@ export const css = (h, a) => { const c = rgb(h); return `rgba(${c[0]},${c[1]},${
 export const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 export function seeded(s) { return () => { s = (s * 16807 + 11) % 2147483647; return s / 2147483647; }; }
 
-export function load(src) { return new Promise(r => { const i = new Image(); i.decoding = 'async'; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }); }
+const picture = src => new Promise(r => { const i = new Image(); i.decoding = 'async'; i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
+/* fetched first: a picture that the page holds itself may be repainted in the team's kit, also inside a sandboxed frame */
+export async function load(src) { try { const q = await fetch(src); if (q.ok) { const u = URL.createObjectURL(await q.blob()), i = await picture(u); URL.revokeObjectURL(u); if (i) return i; } } catch { /* the plain way, below */ } return picture(src); }
 
 /* A wash of watercolour: many thin layers of one wobbly outline, a darker rim where the pigment dries, and grain. */
 export function blob(w, h, color, { seed = 3, rough = 1, rim = 1, alpha = 1, shape = 'round', drops = 0 } = {}) {
