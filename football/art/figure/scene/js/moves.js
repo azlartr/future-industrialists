@@ -1,15 +1,37 @@
 /* What a 3D player does with his body at any moment: the same acts as the painted frames, but flowing instead of stepping. */
-import { REST, blend, P3 } from './fig3d.js';
-const mixA = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-/* one leg and one arm through a running step; the other side does the same half a step later. [thigh, knee, foot] [arm, elbow] */
-const LEG = [[44, 16, 14], [26, 40, 8], [0, 22, 8], [-26, 12, -26], [-30, 52, -34], [-8, 100, -24], [30, 112, -8], [60, 74, 4]], ARM = [[-48, 62], [-30, 76], [0, 84], [32, 92], [42, 92], [26, 88], [-6, 82], [-38, 66]];
-const JOG = [[30, 14, 12], [18, 30, 8], [0, 14, 6], [-16, 10, -18], [-18, 38, -24], [-4, 66, -16], [18, 72, -4], [36, 46, 6]], SWG = [[-26, 34], [-16, 40], [0, 46], [18, 52], [26, 54], [16, 50], [-2, 44], [-20, 38]];
-/* smooth way through a ring or a line of keys */
-const ring = (K, u) => { const n = K.length, f = ((u % 1) + 1) % 1 * n, i = Math.floor(f), t = f - i, g = j => K[(i + j + n) % n]; return cat(g(-1), g(0), g(1), g(2), t); };
-const cat = (a, b, c, d, t) => b.map((_, k) => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t));
-export function run(u, fast) {   // u: 0..1 is two steps; fast: 0 a jog, 1 flat out
-  const side = v => [mixA(ring(JOG, v), ring(LEG, v), fast), mixA(ring(SWG, v), ring(ARM, v), fast)], [l, a] = side(u), [r, b] = side(u + .5), s = Math.cos(u * 6.2832), air = Math.max(0, -Math.cos((u * 2 - .06) * 6.2832));
-  return P3({ lean: 7 + 9 * fast, twist: -s * (9 + 9 * fast), hip: s * (6 + 7 * fast), roll: Math.sin(u * 6.2832) * 3, look: s * 3, nod: -5 - 5 * fast, tilt: Math.sin(u * 6.2832) * 2, thL: l[0], knL: Math.max(0, l[1]), ftL: l[2], thR: r[0], knR: Math.max(0, r[1]), ftR: r[2], arL: a[0], elL: a[1], arR: b[0], elR: b[1], ouL: 16, ouR: 16, abL: 1, abR: 1, y: air * (.05 + .09 * fast) });
+import { REST, blend, P3 } from './fig3d.js'; import { stride } from './sim.js';
+/* Running, made from the ground up: the foot that stands stays on its spot of the grass while the body travels over it, the other foot is
+   carried through behind and in front; the hip glides at almost one height, and thigh and knee follow from where hip and foot are.
+   All lengths in figure units (a child is two units tall). */
+const A = .2895, B = .3302, A0 = -4.4, B0 = -6.6, AN = .138, HEEL = -.12, TIP = .253, BALL = .253, UNIT = .725, d2 = 57.29578;
+const lv = (K, v) => { let i = 0; while (i < K.length - 2 && v > K[i + 1][0]) i++; const a = K[i], b = K[i + 1], t = Math.min(1, Math.max(0, (v - a[0]) / (b[0] - a[0]))); return a.slice(1).map((x, k) => x + (b[k + 1] - x) * t); };
+/* speed: part of the cycle that a foot stands, share of that way in front of the hip, height of the hip, its rise and fall, lean, arm swing, elbow */
+const GAIT = [[.9, .60, .46, .698, -.006, 4, 20, 26], [2, .43, .44, .700, .010, 7, 26, 58], [3.2, .31, .43, .698, .016, 10, 33, 78], [4.2, .26, .42, .690, .018, 13, 40, 86], [5.4, .22, .41, .684, .019, 16, 47, 90]];
+/* the foot in the air: when, how far from the hip, how high the ankle, toe up or down */
+const AIR1 = [[.17, -.47, .43, -84], [.36, -.29, .525, -88], [.55, .02, .50, -52], [.74, .31, .40, -14], [.9, .385, .265, 6]];
+const AIRJ = [[.17, -.42, .33, -66], [.36, -.23, .37, -58], [.55, .02, .335, -30], [.74, .24, .28, -4], [.9, .315, .222, 9]], AIRW = [[.17, -.36, .27, -44], [.36, -.18, .262, -30], [.55, .02, .235, -14], [.74, .2, .212, 4], [.9, .29, .196, 14]];
+const mix2 = (P, Q, t) => P.map((k, i) => k.map((x, j) => x + (Q[i][j] - x) * t));
+function stand(w, zf, zb, soft) {   // w: 0 touches down .. 1 leaves the ground; the heel comes up over the ball of the foot
+  const z = zf - (zf + zb) * w, up = Math.max(0, (w - .52) / .48), p = w < .16 ? soft * (1 - w / .16) : -46 * up * up * (1.6 - .6 * up), a = p / d2;
+  if (p >= 0) { const c = Math.cos(a), s = Math.sin(a); return [z, AN * c - HEEL * s, p]; }   // on the heel
+  const c = Math.cos(a), s = Math.sin(a); return [z + BALL - (BALL * c + (AN) * s), AN * c - BALL * s, p];
+}
+const sole = (y, p) => { const a = p / d2, c = Math.cos(a), s = Math.sin(a); return y - AN * c + Math.min(HEEL * s, TIP * s); };
+function foot(u, sh, zf, zb, soft, K) {
+  u = ((u % 1) + 1) % 1; if (u < sh) return stand(u / sh, zf, zb, soft);
+  const w = (u - sh) / (1 - sh), P = [[0, ...stand(1, zf, zb, soft)], ...K, [1, ...stand(0, zf, zb, soft)]], n = P.length; let i = 0; while (i < n - 2 && w > P[i + 1][0]) i++;
+  const e = (1 - sh) / sh, end = q => { const a = stand(q ? .04 : 1, zf, zb, soft), b = stand(q ? 0 : .96, zf, zb, soft); return [0, 1, 2].map(k => (a[k] - b[k]) / .04 * e * (k ? .5 : 1)); };   // it leaves and meets the ground at the speed of the ground
+  const T = j => j === 0 ? end(0) : j === n - 1 ? end(1) : [1, 2, 3].map(k => (P[j + 1][k] - P[j - 1][k]) / (P[j + 1][0] - P[j - 1][0])), h = P[i + 1][0] - P[i][0], t = (w - P[i][0]) / h, a = T(i), b = T(i + 1), t2 = t * t, t3 = t2 * t;
+  return [0, 1, 2].map(k => P[i][k + 1] * (2 * t3 - 3 * t2 + 1) + a[k] * h * (t3 - 2 * t2 + t) + P[i + 1][k + 1] * (3 * t2 - 2 * t3) + b[k] * h * (t3 - t2));
+}
+function limb(hip, f) {   // thigh, knee and ankle for a foot at this place
+  const z = f[0], y = f[1] - hip, d = Math.min(A + B - .004, Math.max(.12, Math.hypot(z, y))), dir = Math.atan2(z, -y), p = Math.acos((A * A + d * d - B * B) / (2 * A * d)), q = Math.acos((B * B + d * d - A * A) / (2 * B * d)), th = (dir + p) * d2 - A0, sh = (dir - q) * d2 - B0; return [th, th - sh, f[2] - sh];
+}
+export function run(u, v) {   // u: 0..1 is two steps, v: metres a second
+  const [sh, fr, h0, am, lean, arm, el] = lv(GAIT, v), way = sh * stride(v) / UNIT, zf = way * fr, zb = way - zf, soft = 13 - 11 * Math.min(1, Math.max(0, (v - 1) / 3)), K = v < 2.2 ? mix2(AIRW, AIRJ, Math.min(1, Math.max(0, (v - .9) / 1.3))) : mix2(AIRJ, AIR1, Math.min(1, (v - 2.2) / 2.6));
+  const c2 = Math.cos((u - sh / 2) * 4 * Math.PI), hip = h0 - am * c2, L = foot(u, sh, zf, zb, soft, K), R = foot(u + .5, sh, zf, zb, soft, K), l = limb(hip, L), r = limb(hip, R), s = Math.cos((u - .02) * 6.28319), s1 = Math.sin((u - sh / 2) * 6.28319);
+  const y = Math.max(0, Math.min(sole(L[1], L[2]), sole(R[1], R[2]))), a = -arm * s + arm * .06, b = arm * s + arm * .06, tw = 5 + arm * .24;
+  return P3({ lean, twist: -s * tw, hip: s * tw * .42, roll: 0, tilt: -s1 * 1.2, look: s * tw * .5, nod: -lean * .55, thL: l[0], knL: l[1], ftL: l[2], thR: r[0], knR: r[1], ftR: r[2], arL: a, elL: el + a * .28, arR: b, elR: el + b * .28, ouL: 13, ouR: 13, abL: 1, abR: 1, y });
 }
 export const IDLE = t => { const b = Math.sin(t * 2.6), s = Math.sin(t * .9); return P3({ lean: 7 + b * .8, thL: 14 + b, knL: 24 + b * 2, ftL: 9 + b, thR: 6 + b, knR: 20 + b * 2, ftR: 13 + b, abL: 10, abR: 10, arL: 8 + b * 2, elL: 46 + b * 3, ouL: 24, arR: 2 + b * 2, elR: 48 + b * 3, ouR: 24, look: s * 10, nod: -4, roll: s * 1.5 }); };
 /* [time, pose] lines */
@@ -37,10 +59,10 @@ export class Body {
     const m = p.m, a = m.a, v = Math.hypot(m.vx, m.vz); this.t += dt; let k = a ? a.k : m.up ? 'up' : m.held ? 'held' : v > .35 ? 'run' : m.gk ? 'ready' : 'idle', q;
     let want = v > .5 && k !== 'joy' && k !== 'dive' && k !== 'jump' ? Math.atan2(m.vx, -m.vz) * 57.2958 : p.face * 46; if (k === 'joy' || k === 'sad') want = p.face * 24; if (k === 'kick') want = p.face * 82 + clampA(want - p.face * 90, 50) * .5;
     if (this.yaw === null) this.yaw = want; let d = ((want - this.yaw) % 360 + 540) % 360 - 180; this.yaw += d * (1 - Math.exp(-dt * (k === 'run' ? 15 : 9))); const bank = k === 'run' ? clampA(d * .12, 11) : 0;
-    if (k === 'run') { q = run(m.ph, Math.min(1, Math.max(0, (v - 1.6) / 2.6))); q.roll += bank * .6; q.tilt += bank * .5; q.look += clampA(d * .3, 24); if (v < 1.2) q = blend(IDLE(this.t), q, Math.max(0, (v - .35) / .85)); }
+    if (k === 'run') { q = run(m.ph, v); q.roll += bank * .6; q.tilt += bank * .5; q.look += clampA(d * .3, 24); if (v < .9) q = blend(IDLE(this.t), q, Math.max(0, (v - .35) / .55)); }
     else if (k === 'kick') q = KICK(a.t); else if (k === 'joy') { q = JOY((a.t * 1.25 + (p.i || 0) * .21) % 1); q.y = p.y ? .12 : 0; }
     else if (k === 'slide') { q = a.t < .55 ? SLIDE : IDLE(this.t); k = a.t < .55 ? 'slide' : 'idle'; } else if (k === 'trip') { q = a.t < .62 ? TRIP : SAD(this.t); k = a.t < .62 ? 'trip' : 'sad'; } else if (k === 'sad') q = SAD(this.t);
-    else if (k === 'dive') q = DIVE(a.s || 1, a.t); else if (k === 'jump' || k === 'up') q = CHEER; else if (k === 'throw') q = a.t < .24 ? THROW : LAND; else if (k === 'catch' || k === 'held') q = HOLD(this.t); else if (k === 'ready') q = READY(this.t); else if (k === 'off') q = run(m.ph, 0); else q = IDLE(this.t);
+    else if (k === 'dive') q = DIVE(a.s || 1, a.t); else if (k === 'jump' || k === 'up') q = CHEER; else if (k === 'throw') q = a.t < .24 ? THROW : LAND; else if (k === 'catch' || k === 'held') q = HOLD(this.t); else if (k === 'ready') q = READY(this.t); else if (k === 'off') q = run(m.ph, 2.3); else q = IDLE(this.t);
     if (k !== this.kind) { this.from = this.last; this.u = this.from ? 0 : 1; this.kind = k; } if (this.u < 1) { this.u = Math.min(1, this.u + dt / (k === 'kick' ? .06 : .13)); q = blend(this.from, q, this.u * this.u * (3 - 2 * this.u)); } return this.last = q;
   }
 }

@@ -27,10 +27,19 @@ def lab(c): c=np.clip(c,0,255)/255; l=(c**2.2)@np.array([.2126,.7152,.0722]); r_
 Y,X=np.mgrid[:H,:W]; soft=np.stack([nd.gaussian_filter(a[...,i],1.2) for i in range(3)],-1); P_=[skin,hair,np.array([150,150,150.])]+extra; d=np.stack([np.linalg.norm((lab(soft)-lab(c))*[1.5,1,1,1],axis=-1) for c in P_],-1); d[...,2]+=np.where(Y>cut-6,0,9); d[...,0]-=.05
 for i in range(len(extra)):   # bands, beads, glasses: only close to their own colour, and only where the notes say they are
     far=d[...,3+i]>cfg.get('near',.3); z=(cfg.get('zone') or [None]*9)[i]; far|=(~((X>z[0]+mid)&(X<z[2]+mid)&(Y>z[1])&(Y<z[3])) if z else False); no_=cfg.get('notin'); far|=(((X-mid)/no_[0])**2+((Y-(eye+.3*u))/no_[1])**2<1) if no_ else False; d[...,3+i]+=far*9
-cls=d.argmin(-1); face=((X-mid)/(hw*.86))**2+((Y-(eye+u*.28))/(u*.80))**2<1; cls[face&(cls!=0)&(cls<(3 if cfg.get('glasses') else 99))]=0; ax_=np.abs(X-mid)
+cls=d.argmin(-1)
+if cfg.get('rim'):   # violet light along the edge of dark skin is still skin: smoother and lighter than the hair beside it
+    tx_=nd.gaussian_filter(np.abs(a.mean(2)-nd.gaussian_filter(a.mean(2),2)),3); lit=(cls==1)&(np.abs(X-mid)<hw*cfg['rim'])&(np.abs(X-mid)>hw*.6)&(Y>eye-u*.62)&(Y<chin)&(lumi_(soft)>66)&(lumi_(soft)>lumi_(hair)*2.1)&(tx_<7); cls[nd.binary_dilation(nd.binary_opening(lit,iterations=1),iterations=2)&(cls==1)&(lumi_(soft)>50)]=0
+lb_s,n_s=nd.label((cls==0)&M); sz_=nd.sum(cls==0,lb_s,range(1,n_s+1)); cls[np.isin(lb_s,1+np.where(sz_<1100)[0])&((Y<eye-u*.16)|(np.abs(X-mid)>hw*1.05))]=1   # shine inside the hair is no skin
+gap=(cls==0)&(Y<eye-u*.25)&bool(cfg.get('fringe')); cls[gap&~nd.binary_dilation(nd.binary_opening(gap|((cls!=1)&(Y<eye)),iterations=5),iterations=5)]=1; lb_h,n_h=nd.label(cls==1); fringe=(lb_h==1+np.argmax(nd.sum(cls==1,lb_h,range(1,n_h+1))))&(Y<eye-u*cfg['fringe']) if n_h and cfg.get('fringe') else np.zeros(cls.shape,bool); fringe&=nd.binary_opening(cls==1,iterations=2)
+red=np.zeros(cls.shape,bool)
+if cfg.get('specs'):   # glasses are found on the figure itself, further down; in the picture they are only in the way
+    reda=(a[...,0]-a[...,1:].max(2)>70)&(np.abs(a-extra[0]).sum(2)<230)&(d[...,3]<5); red=nd.binary_dilation(reda,iterations=2)&~((np.abs(X-mid)<hw*.15)&(Y<eye+u*.14)); ix_=nd.distance_transform_edt(red|(cls==3),return_indices=True)[1]; cls=cls[ix_[0],ix_[1]]
+face=((X-mid)/(hw*.86))**2+((Y-(eye+u*.28))/(u*.80))**2<1; cls[face&(cls!=0)&~fringe]=0; ax_=np.abs(X-mid)
 if not cfg.get('scarf'): cls[(Y>eye+u*.45)&(Y<cut-3)&(ax_<hw*.8)&(cls==1)]=0; e0,e1=cfg.get('ears',(-.15,.75)); cls[(cls==0)&(Y<chin)&((ax_>hw*1.42)|((ax_>hw*.93)&((Y<eye+u*e0)|(Y>eye+u*e1)))|(Y<eye-u*cfg.get('brow',.95)))]=1
 if not cfg.get('noears') and not cfg.get('scarf'):   # an ear in its own shade is still an ear
     er=(ax_>hw*1.03)&(ax_<hw*1.5)&(Y>eye-u*.12)&(Y<eye+u*cfg.get('earlow',.40))&(cls==1)&(((lumi_(soft)>lumi_(skin)*.40)&(lumi_(soft)>lumi_(hair)*1.25)&(soft[...,0]-soft[...,1]>18))|((soft[...,1]<soft[...,0]*.62)&(soft[...,0]>55))); cls[nd.binary_opening(er,iterations=1)]=0
+if '-v' in sys.argv: Image.fromarray((np.array([[240,190,160],[40,40,60],[200,200,200],[220,30,30],[90,200,90]])[cls.clip(0,4)]).astype('uint8')).save('/home/user/art/out/cls.png'); lbv,nv=nd.label((cls!=1)&(Y<eye-u*.3)&(Y>40)); print([(int((lbv==i+1).sum()),[int(v) for v in nd.center_of_mass(lbv==i+1)]) for i in range(nv)])
 # ---- seen from the front?
 k=2; _,_,zb=raster(xy[F]*k,np.zeros((len(F),3,1)),F,H*k,W*k,V[F][:,:,2]); zat=lambda q,z:z>nd.map_coordinates(zb,[(q[:,1]*k-.5).clip(0,H*k-1),(q[:,0]*k-.5).clip(0,W*k-1)],order=0,mode='nearest')-.02
 IN=nd.distance_transform_edt(M); inn=nd.map_coordinates(IN,[xy[:,1],xy[:,0]],order=1,mode='nearest'); vis=zat(xy,V[:,2])&(nr[:,2]>.3)&(inn>2.5); vc=cls[xy[:,1].round().astype(int).clip(0,H-1),xy[:,0].round().astype(int).clip(0,W-1)]; nc=len(P_)
@@ -41,6 +50,18 @@ if ev.sum()>4: ear_&=(V[:,2]>np.percentile(V[ev,2],12)-.075)&(np.abs(xy[:,0]-mid
 up_&=~ear_; seed[up_]=0; seed[up_,1]=.6; seed[ear_]=0; seed[ear_,0]=.6; lo_=bk&(xy[:,1]>chin+u*.05)&(np.abs(xy[:,0]-mid)<hw*.62)&(V[:,2]>zc-.3); 
 if not cfg.get('long'): seed[lo_]=0; seed[lo_,0]=.6
 from scipy.sparse.linalg import splu; B=seed.sum(1); pr=splu((sp.diags(deg+B*30+1e-5)-Gw).tocsc()).solve(seed*30); pr/=pr.sum(1,keepdims=True)+1e-9; own=pr.argmax(1); print('classes',np.bincount(own,minlength=nc))
+if cfg.get('specs'):   # what stands off the face in front, or off the temples at the side, and is thin: rims, bridge and arms
+    Zo=np.where(zb<-5,V[:,2].min(),zb); Zo=nd.grey_opening(Zo,footprint=np.hypot(*np.mgrid[-15:16,-15:16])<=15.5); up=lambda M_,y_,x_:nd.map_coordinates(M_,[y_,x_],order=1,mode='nearest'); band_=(xy[:,1]>eye-u*.30)&(xy[:,1]<eye+u*.42)
+    rim=band_&(V[:,2]>up(Zo,xy[:,1]*k,xy[:,0]*k)+.022)&(np.abs(xy[:,0]-mid)<hw*1.2)&~((np.abs(xy[:,0]-mid)<hw*.2)&(xy[:,1]>eye+u*.14)); Zv=nd.grey_opening(np.where(zb<-5,V[:,2].min(),zb),size=(25,1)); zrim=np.median(V[rim,2])-.14; rim&=V[:,2]>zrim; rim|=(np.abs(xy[:,0]-mid)<hw*.26)&(xy[:,1]>eye-u*.2)&(xy[:,1]<eye+u*.13)&(V[:,2]>up(Zv,xy[:,1]*k,xy[:,0]*k)+.006); arm=np.zeros(len(V),bool); sz=p[2]
+    SP=[('z',Zo,Zv)]
+    for sd in (1,-1):   # from the side: depth is the distance outwards
+        q2=np.stack([(V[:,2]-V[:,2].min())*sz+20,xy[:,1]],1); W2_=int(np.ptp(V[:,2])*sz)+40; _,_,xb=raster(q2[F]*k,np.zeros((len(F),3,1)),F,H*k,W2_*k,(V[F][:,:,0])*sd); Xo=np.where(xb<-5,(V[:,0]*sd).min(),xb); Xo=nd.grey_opening(Xo,size=(27,1)); off=V[:,0]*sd-up(Xo,q2[:,1]*k,q2[:,0]*k); t_=(xy[:,1]>eye-u*.22)&(xy[:,1]<eye+u*.04)&((xy[:,0]-mid)*sd>hw*.7)&(V[:,2]>zc-.05); on=t_&(off>.012); lnf=np.polyfit(V[on,2],xy[on,1],1) if on.sum()>5 else None; on&=(np.abs(xy[:,1]-np.polyval(lnf,V[:,2]))<9) if lnf is not None else on; arm|=on
+        if lnf is not None: SP.append((sd,xb.copy(),lnf,V[on,2].min()-.02,V[:,2].min())); arm|=t_&(V[:,0]*sd>up(xb,q2[:,1]*k,q2[:,0]*k)-.014)&(np.abs(xy[:,1]-np.polyval(lnf,V[:,2]))<6.5)&(V[:,2]>V[on,2].min()-.02); print('arm',on.sum(),lnf)
+    sp_=(rim|arm).astype(float); W2=sp.diags(1/np.maximum(np.asarray((A.tocsr()>0).sum(1)).ravel(),1))@(A.tocsr()>0).astype(float)
+    for i in range(2): sp_=.5*sp_+.5*(W2@sp_)
+    j=sp_>.45; pr[j]=0; pr[j,3]=1; k3=~j; pr[k3,3]=0; pr/=pr.sum(1,keepdims=True)+1e-9; own=pr.argmax(1); print('glasses',rim.sum(),arm.sum(),j.sum())
+if cfg.get('tie'):   # a hair tie: all of the tail between these lines, whatever its depth
+    t0,t1,t2,t3=cfg['tie']; j=(xy[:,0]>mid+t0)&(xy[:,0]<mid+t2)&(xy[:,1]>t1)&(xy[:,1]<t3)&(V[:,2]<zc+.02); pr[j]=0; pr[j,3]=1; own=pr.argmax(1); print('tie',j.sum())
 if cfg.get('band'):   # a band lies in a plane: found from the part that is seen, carried on round the head, down to the height that the notes give
     q_=vis&(vc==3); B_=V[q_]; c0=np.median(B_,0); nn_=np.linalg.svd(B_-c0,full_matrices=False)[2][2]; ds=np.abs((V-c0)@nn_); h_=np.percentile(ds[q_],85)*1.1; j=(ds<h_)&(xy[:,1]<cfg['band'])&(np.abs(xy[:,0]-mid)<hw*1.3)&~(vis&(vc==0)); j|=q_; pr[j]=0; pr[j,3]=1; k_=~j&(pr.argmax(1)==3); pr[k_,3]=0; pr[k_,1]+=.01; own=pr.argmax(1); print('band',nn_.round(2),round(h_,3),j.sum())
 if cfg.get('scarf'):   # only what the picture shows inside the face is skin; all the rest is cloth
@@ -52,6 +73,8 @@ if cfg.get('scarf'):   # only what the picture shows inside the face is skin; al
 if cfg.get('trim'): own=np.where((own!=0)&(xy[:,1]>cfg['trim']),2,own)
 low=xy[:,1]>cut; gone=low&(np.isin(own,(0,2))|bool(cfg.get('cutall'))) | (own==2); f=F[~gone[F].all(1)]; el=np.linalg.norm(V[f]-V[np.roll(f,1,1)],axis=2).max(1); f=f[~((el>.11)&(xy[f][:,:,1].max(1)>cut-4))]; f=f[~(gone[f].any(1)&(own[f]==1).any(1))]
 import scipy.sparse.csgraph as cg; nlab,lb=cg.connected_components(adj(f,len(V))); ct=np.bincount(lb[f[:,0]],minlength=nlab); f=f[ct[lb[f[:,0]]]>len(f)*.006]; use,i=np.unique(f,return_inverse=True); f=i.reshape(-1,3); print('faces',len(f))
+if cfg.get('lock'):   # one lock of another colour: the strand along this line [height, side], as wide as given and no deeper than the hair in front
+    L_=np.array(cfg['lock'],float); j=(np.abs(xy[:,0]-mid-np.interp(xy[:,1],L_[:,0],L_[:,1]))<cfg.get('lockw',13))&(xy[:,1]>L_[0,0])&(xy[:,1]<L_[-1,0]+9)&(V[:,2]>cfg.get('lockz',.345)); g=(pr[:,3]>0)&~j; pr[g,3]=0; e_=g&(pr.sum(1)<.05); pr[e_,1]=1; pr[j]=0; pr[j,3]=1; own=pr.argmax(1); print('lock',j.sum(),'cleared',g.sum())
 # ---- the mouth: ledges and hollows there would tear the painted smile, so one smooth sheet is laid over it
 if cfg.get('lips',1):
     rx,ry,yc_=hw*.70,u*cfg.get('lip',.225),mouth+u*.045; st=3; gx,gy=np.meshgrid(np.arange(mid-rx,mid+rx+st,st),np.arange(yc_-ry,yc_+ry+st,st)); em=lambda x_,y_:np.abs((x_-mid)/rx)**3+np.abs((y_-yc_)/ry)**3; e=em(gx,gy); Z=nd.map_coordinates(zb,[(gy*k-.5).clip(0,H*k-1),(gx*k-.5).clip(0,W*k-1)],order=0); Z=nd.median_filter(Z,5); kn=(e>.62)&(Z>Z.max()-.22); ux,uy=(gx-mid)/hw,(gy-mouth)/u; Q_=np.stack([np.ones(e.shape),ux,uy,ux**2,uy**2,ux*uy],-1); co=np.linalg.lstsq(Q_[kn],Z[kn],rcond=None)[0]; q_=Q_@co; R_=np.where(kn,Z-q_,0)
@@ -59,6 +82,24 @@ if cfg.get('lips',1):
     Z=nd.gaussian_filter(q_+R_,1.0)+.0015-.007*S(e,.86,1.02); q3=xy[f]; gone_=(em(q3[...,0],q3[...,1])<.72).all(1)&(V[f][...,2]>Z.max()-.34).all(1)&(own[f]!=1).all(1); f=f[~gone_]; f=use[f]; ev_=em(xy[:,0],xy[:,1]); pk=(V[:,2]>Z.max()-.3)&(own!=1); V=V.copy(); V[:,2]-=.045*(1-S(ev_,.55,.80))*pk; n_=len(V); PV=np.stack([(gx-p[0])/p[2],(p[1]-gy)/p[3],Z],-1); h_,w_=e.shape; id2=n_+np.arange(h_*w_).reshape(h_,w_); oke=(e<1.02); c0,c1,c2,c3=id2[:-1,:-1],id2[:-1,1:],id2[1:,:-1],id2[1:,1:]; ok4=oke[:-1,:-1]&oke[:-1,1:]&oke[1:,:-1]&oke[1:,1:]; new=np.concatenate([np.stack([c0,c2,c1],-1)[ok4],np.stack([c1,c2,c3],-1)[ok4]])
     NP=np.stack([-np.gradient(Z,st/p[2],axis=1),np.gradient(Z,st/p[3],axis=0),np.ones_like(Z)],-1); NP/=np.linalg.norm(NP,axis=-1,keepdims=True); PV,NP=PV.reshape(-1,3),NP.reshape(-1,3); PV2,new2=fs.simplify(PV.astype(np.float32),(new-n_).astype(np.int32),target_count=700); nn_=cKDTree(PV).query(PV2)[1]; PV,NP,new=PV2.astype(float),NP[nn_],new2+n_
     V=np.concatenate([V,PV]); nr=np.concatenate([nr,NP]); F=np.concatenate([F,new]); f=np.concatenate([f,new]); pz=np.zeros((len(PV),nc)); pz[:,0]=1; pr=np.concatenate([pr,pz]); own=pr.argmax(1); xy=to(V); SHEET=(n_,NP); use,i=np.unique(f,return_inverse=True); f=i.reshape(-1,3); print('mouth sheet',len(new),'taken out',gone_.sum())
+# ---- small tears are closed, or the dark inside of the head shows through them
+_,w1=np.unique(V[use].round(7),axis=0,return_inverse=True); w1=w1.ravel(); g3=w1[f]; back={}
+for a_,b_ in zip(w1,range(len(w1))): back.setdefault(a_,b_)
+e2=np.concatenate([g3[:,[0,1]],g3[:,[1,2]],g3[:,[2,0]]]); has=set(map(tuple,e2)); nxt={}
+for a_,b_ in e2:
+    if (b_,a_) not in has: nxt.setdefault(b_,[]).append(a_)
+seen=set(); add=[]
+for s0 in list(nxt):
+    if s0 in seen: continue
+    lp=[s0]; c_=s0
+    while len(lp)<=16:
+        o_=[v_ for v_ in nxt.get(c_,[]) if v_ not in lp[1:]]
+        if not o_: lp=None; break
+        c_=o_[0]
+        if c_==s0: break
+        lp.append(c_)
+    if lp and len(lp)<=16 and c_==s0: seen|=set(lp); add+=[[lp[0],lp[i_],lp[i_+1]] for i_ in range(1,len(lp)-1)]
+if add: f=np.concatenate([f,np.array([[back[v_] for v_ in t_] for t_ in add])]); print('tears closed',len(add))
 # ---- to the size and place of the body (two units tall): chin and neck go where the first boy has them
 J=dict(zip(H0['names'],np.array(H0['joints']))); BD=np.load('/home/user/art3d/boy_s_raw.npz',allow_pickle=True); bv,bp,bo=BD['V'],BD['picV'],BD['own'].astype(str); sb=2/np.ptp(bv[:,1]); base=bv[:,1].min(); ln=np.polyfit(bp[:,1],(bv[:,1]-base)*sb,1); yb=lambda py:ln[0]*py+ln[1]; nk=bv[bo=='neck']; zb0=(nk[:,2].min()+nk[:,2].max())/2*sb*.5+J['neck'][2]*.5; wb=np.ptp(np.percentile(nk[:,0],[3,97]))*sb
 NK=(0,1,2) if cfg.get('cutall') or cfg.get('scarf') else (0,2); EYE,CHIN,CUT=yb(181),yb(285),yb(322); g=(EYE-CHIN)/u*cfg.get('scale',1)   # units for every pixel of this picture
@@ -93,8 +134,12 @@ for i in range(6): Hc=Hc*.3+.7*(sp.diags(1/dg)@A0@Hc)
 n0=np.asarray(trimesh.Trimesh(V0,F0,process=False).vertex_normals); cav=((V0-Hc)*n0).sum(1); cav=cav/np.percentile(np.abs(cav),90); TH=cKDTree(V0); TV=cKDTree(V); med=np.median(a[(cls==0)&(Y>eye-u*.2)&(Y<chin)&(np.abs(X-mid)<hw*.8)&M],0); print('skin',med.round()); lumi=lambda c:c.mean(-1)
 okk=(cls==0)&M&(IN>3)&(np.abs(lumi(a)-med.mean())<60)&(Y<chin+u*.1); wt=nd.gaussian_filter(okk.astype(float),u*.22); low_=nd.gaussian_filter(lumi(a)*okk,u*.22)/np.maximum(wt,1e-3); gain=np.where(wt>.05,(med.mean()/np.maximum(low_,20)),1).clip(.7,1.5)**.65; al=a*gain[...,None]   # even light on the face
 inside=nd.distance_transform_edt(~(IN>2.5),return_indices=True)[1]; al=al[inside[0],inside[1]]
-feat=((ax_<hw*cfg.get('eyes',.82))&(Y>eye-u*.24)&(Y<eye+u*.2))|((ax_<hw*.78)&(Y>eye-u*cfg.get('brow',.95)*.62)&(Y<=eye-u*.24))|((ax_<hw*.6)&(Y>mouth-u*.34)&(Y<mouth+u*.2))   # brows, eyes, nose, mouth: only here may the face be dark or white
-odd=(np.abs(lumi(al)-med.mean())>med.mean()*.27)|(al[...,0]-al[...,2]<(med[0]-med[2])*.62); odd=nd.binary_dilation(odd&~feat,iterations=3)&~feat; g_=~odd&(cls==0)&(Y<cut); ix_=nd.distance_transform_edt(~g_,return_indices=True)[1]; f2=al[ix_[0],ix_[1]]; f2=np.stack([nd.gaussian_filter(f2[...,i],4) for i in range(3)],-1); al=np.where((odd|(~feat&(cls!=0)))[...,None],f2,al)
+feat=((ax_<hw*cfg.get('eyes',.82))&(Y>eye-u*.24)&(Y<eye+u*.2))|((ax_<hw*.78)&(Y>eye-u*cfg.get('brow',.95)*.62)&(Y<=eye-u*.24))|((ax_<hw*.6)&(Y>mouth-u*.34)&(Y<mouth+u*.2)); feat&=~red   # brows, eyes, nose, mouth: only here may the face be dark or white
+odd=(np.abs(lumi(al)-med.mean())>med.mean()*.27)|(al[...,0]-al[...,2]<(med[0]-med[2])*.62); odd=(nd.binary_dilation(odd&~feat,iterations=3)&~feat)|red; g_=~odd&(cls==0)&(Y<cut); ix_=nd.distance_transform_edt(~g_,return_indices=True)[1]; f2=al[ix_[0],ix_[1]]; f2=np.stack([nd.gaussian_filter(f2[...,i],4) for i in range(3)],-1); al=np.where((odd|(~feat&(cls!=0)))[...,None],f2,al)
+def spec_at(O,xy_):   # the same question asked of any point: is this the rim, the bridge or an arm?
+    _,Zo,Zv=SP[0]; o=(O[:,2]>up(Zo,xy_[:,1]*k,xy_[:,0]*k)+.016)&(O[:,2]>zrim)&(np.abs(xy_[:,0]-mid)<hw*1.2)&(xy_[:,1]>eye-u*.30)&(xy_[:,1]<eye+u*.42)&~((np.abs(xy_[:,0]-mid)<hw*.2)&(xy_[:,1]>eye+u*.14))
+    for sd,xb_,lnf,z0,zm in SP[1:]: qz=(O[:,2]-zm)*p[2]+20; o|=(np.abs(xy_[:,1]-np.polyval(lnf,O[:,2]))<8.5)&(O[:,2]>z0+.05)&((xy_[:,0]-mid)*sd>hw*.7)&(O[:,0]*sd>up(xb_,xy_[:,1]*k,qz*k)-.02)
+    ry_,rx_=xy_[:,1].round().astype(int).clip(0,H-1),xy_[:,0].round().astype(int).clip(0,W-1); return o|(reda[ry_,rx_]&(np.abs(xy_[:,0]-mid)<hw*.34)&(O[:,2]>zrim))
 inv=dict(P=Pn,T=cKDTree(Pn[:len(V)]))
 def colour(P,no):
     d_,j=inv['T'].query(P,k=4,workers=4); w_=1/(d_+1e-5); w_/=w_.sum(1,keepdims=True); O=(V[j]*w_[...,None]).sum(1); q=(pr[j]*w_[...,None]).sum(1); q=q**4; q/=q.sum(1,keepdims=True); xy_=to(O)
@@ -103,7 +148,9 @@ def colour(P,no):
     pic=smp(al); raw=smp(a); see=zat(xy_,O[:,2])*S(nz,.22,.6); mm_=bump(xy_[:,0]-mid,hw*.52,hw*.2)*bump(xy_[:,1]-(mouth+u*.02),u*.16,u*.08)*(O[:,2]>zc+(zf-zc)*.2); see=np.maximum(see,mm_*S(nz,-.35,0)); c_=cav[TH.query(O,workers=4)[1]].clip(-1.6,1.6); shade=np.clip(1+c_*(.24 if HOOD is None else .07),.5,1.4)[:,None]
     fl=[med*np.array([.985,.96,.95])]+[hexc(cfg.get('hairfill',cfg['hair']))*shade]+[np.tile(med,(1,1))*np.ones((len(P),1))]+[e*shade for e in extra]; fill=sum(q[:,i:i+1]*(x if x.ndim>1 else np.tile(x,(len(P),1))) for i,x in enumerate(fl))
     hc=hexc(cfg.get('hairfill',cfg['hair'])); lr=lumi(raw)[:,None]; hp=raw*np.minimum(1,lumi(hc)*cfg.get('shine',1.6)/np.maximum(lr,1))*.45+.55*hc*np.clip(lr/np.maximum(lumi(hc),1),.55,1.5); isf=(q[:,0]+q[:,2])[:,None]; isx=q[:,3:].sum(1)[:,None]; fr=pic*isf+raw*isx+hp*(1-isf-isx).clip(0,1); side=np.abs(xy_[:,0]-mid)/hw; see=see*np.where((q[:,0]>.5)&(side>.95),.35,1)*np.where(xy_[:,1]>chin+u*.12,.0,1)
+    if cfg.get('specs') or cfg.get('lock'): see=see*(q[:,3]<.5)
     k_=see[:,None]; out=fr*k_+fill*(1-k_)
+    if cfg.get('specs'): h_=spec_at(O,xy_); out[h_]=(extra[0]*shade)[h_]
     if HOOD: h_=HOOD[1].query(P,workers=4)[0]<HOOD[0].query(P,workers=4)[0]; out[h_]=hexc(cfg['hair'])
     return out
 pack(Pn[use],n3[use],f,colour,'/home/user/art/g3/img/fig/heads/'+id_,TX=1536,size=768,extra=dict(skin=[round(float(v),1) for v in med]))

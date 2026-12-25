@@ -3,15 +3,21 @@
 import sys,json,os,numpy as np; from PIL import Image; from scipy import ndimage as nd; D='/home/user/art3d/heads/'
 def c(sheet,box,mid,eye,mouth,chin,cut,half,hair,**k): return dict(sheet=sheet,box=box,mid=mid,eye=eye,mouth=mouth,chin=chin,cut=cut,half=half,hair=hair,**k)
 CAST=dict(
- puffs=c('a',(36,392),222,247,315,370,404,94,'#1d1c22',extra=['#b48ae2'],band=238,notin=(106,150),zone=[[-118,104,118,235]]),
+ puffs=c('a',(36,392),222,247,315,370,404,94,'#1d1c22',rim=1.02,extra=['#b48ae2'],band=238,notin=(106,150),zone=[[-118,104,118,235]]),
  jad=c('a',(430,786),611,244,315,370,404,98,'#1f1f24'),
- coco1=c('a',(862,1166),1017,230,308,367,402,105,'#1e1f26',lids=.3,ears=(-.15,.45),extra=['#e8c832','#b9b4ae'],zone=[[60,340,160,392],[-160,340,-90,388]]),
+ coco1=c('a',(862,1166),1017,230,308,367,402,105,'#1e1f26',rim=1.02,lids=.3,ears=(-.15,.45),extra=['#e8c832','#b9b4ae'],zone=[[60,340,160,392],[-160,340,-90,388]]),
  coco2=c('b',(40,360),198,221,300,361,404,106,'#1b1b1f'),
  coco3=c('b',(445,772),607,222,298,351,398,90,'#1c1c20'),
  lemo1=c('b',(850,1160),1021,220,302,360,406,107,'#dac9a8',scarf=1,noears=1,shine=1.1),
  lemo2=c('c',(62,372),217,227,299,360,402,99,'#1d1e22'),
- lemo3=c('c',(450,768),606,243,315,370,410,103,'#6b4a33'),
+ lemo3=c('c',(450,768),606,243,315,370,410,103,'#6b4a33',fringe=.16),
  braids=c('c',(836,1176),1010,235,309,362,408,101,'#3a2b28',trim=414,extra=['#e8702a'],zone=[[-150,392,-95,420]]),
+ berr3=c('d',(60,372),212,228,302,362,402,100,'#1b1c22',nape=.35),
+ bob=c('d',(425,785),608,238,311,369,408,108,'#17181d',fringe=.16,noears=1,specs=1,extra=['#c81e2a'],zone=[[-122,200,122,290]]),
+ berr1=c('d',(870,1152),1015,220,301,360,402,97,'#1a1b20',fringe=.16),
+ berr2=c('e',(35,365),226,224,302,359,398,103,'#17181f',near=.8,tie=(-126,292,-84,330),extra=['#e4e0e8'],pony=(-200,-66,334,.62),zone=[[-128,284,-74,332]]),
+ berr4=c('e',(440,778),611,224,307,368,404,104,'#1b1b20',fringe=.16,extra=['#d6d2d2'],zone=[[-120,96,-58,372]],lock=[[100,-72],[110,-78],[134,-91],[158,-102],[182,-107],[206,-113],[230,-117],[278,-119],[302,-117],[326,-109],[350,-97],[376,-84]]),
+ keeper=c('e',(822,1164),1022,224,305,367,402,104,'#d9bd84',fringe=.16,extra=['#7d1d36','#57504f'],zone=[[-204,24,130,178],[-204,178,-104,280]]),
 )
 def stand(a,mid,cut,W=480,sx=.74,sy=.42):
     # a head alone comes out hollow like a mask: it is set on a small grey body, which is dropped again afterwards
@@ -26,6 +32,9 @@ def run(ids):
             u=q['chin']-q['eye']; oval=((X-mid)/(q['half']*1.02))**2+((Y-(q['eye']+.1*u))/(u*.915))**2<1; dull=(mx-mn<36)&(mn>120); face=oval&~(dull&((Y<q['eye']-.45*u)|(np.abs(X-mid)>q['half']*.93)))
             fg=nd.binary_fill_holes(nd.binary_closing((255-mn)>4,iterations=2)); fg=nd.binary_opening(fg,iterations=2); lb,n=nd.label(fg); fg=lb==lb[q['eye'],int(mid)]; cloth=fg&~face&(Y<q['cut']+q.get('hem',6)); skin_=nd.binary_dilation((a[...,0]-a[...,2]>34),iterations=2)&cloth; L_=nd.gaussian_filter(a.mean(2),1.0); g=np.where(skin_,np.clip(L_/np.percentile(L_[skin_],80),.74,1.0),np.clip(L_/246,.62,1.0)); g=np.where(cloth,g,1); cl=np.array([int(q['hair'][i:i+2],16) for i in(1,3,5)]); a[cloth]=(cl*(1-(1-g[cloth])*.9)[:,None]).astype(int); a[(Y>=q['cut']+q.get('hem',6))|~(fg|face)]=255; mx,mn=a.max(2),a.min(2)
         paper=(mn>q.get('paper',72))&(mx-mn<38)&(Y>q['chin']+4) if not q.get('scarf') else (Y>q['cut']+q.get('hem',6)); paper|=(not q.get('scarf'))&(Y>q['cut']+18)&(np.abs(X-mid)<q['half']*.75)&(a.mean(2)>70); paper=nd.binary_opening(paper,iterations=1); lb,n=nd.label(paper); big=np.isin(lb,[k for k in range(1,n+1) if (lb==k).sum()>400]); a[nd.binary_dilation(big,iterations=2)&(Y>q['chin']+4)]=255
+        if q.get('pony'):   # a long tail of hair is drawn shorter, so that it ends at the shoulder: (x from, x to, y from, how much stays)
+            u0,u1,v0,k=q['pony']; u0,u1=max(0,int(mid+u0)),int(mid+u1); H=a.shape[0]; t=a[v0:,u0:u1].copy(); src=v0+np.arange(H-v0)/k; yy=np.clip(src-v0,0,H-v0-1); lo=yy.astype(int); hi=np.minimum(lo+1,H-v0-1); fr=(yy-lo)[:,None,None]; w=(t[lo]*(1-fr)+t[hi]*fr).round().astype(int); w[src>H-1]=255; a[v0:,u0:u1]=w
+        m=(255-a.min(2))>14; thick=nd.binary_dilation(nd.binary_opening(m,iterations=2),iterations=5); a[m&~thick]=255   # loose single hairs go
         m=(255-a.min(2))>14; lb,n=nd.label(m); sz=nd.sum(m,lb,range(1,n+1)); a[np.isin(lb,[k+1 for k in range(n) if sz[k]<sz.max()*.004])]=255
         e=(np.abs(X-mid)<q['half']*.75)&(Y>q['eye']+20)&(Y<q['mouth']-10); q['skin']='#%02x%02x%02x'%tuple(int(v) for v in np.median(a[e],0)); q['mid']=mid; a,q['mid']=stand(a,mid,q['cut']); q['skin']=q['skin']; Image.fromarray(a.astype('uint8')).save(D+i+'.png'); J[i]=q; print(i,a.shape,q['skin'])
     json.dump(J,open(D+'heads.json','w'),indent=0)
