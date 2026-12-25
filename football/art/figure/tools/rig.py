@@ -84,6 +84,7 @@ for sel,lo_ in((np.isin(part,('chest','spine','hips'))&(c[:,0]-c[:,2]>60)&(ypic<
     i=np.nonzero(sel&(lum>lo_))[0]; q=np.random.default_rng(1).choice(i,min(1500,len(i)),replace=False); dd_,jj=cKDTree(pos[q]).query(pos[i],k=18,workers=4); sl=lum[q][jj].mean(1); c[i]*=(np.median(lum[i])/np.maximum(sl,20))[:,None]**.75
 lum=c.mean(1); i=np.isin(part,('footL','footR','toeL','toeR'))&(c[:,0]-c[:,1]>22)&(lum<165); red=np.median(c[i&(c[:,0]-c[:,1]>120)],0); k_=np.clip((lum[i]/red.mean())**.6,.55,1.25)[:,None]; c[i]=c[i]*.2+red*k_*.8   # leather stays red all the way round
 i=(part=='head')&(no[:,2]<.75)&(lum>165)&(c[:,0]-c[:,2]<95)&(ypic>FACE['ear']-30); sk=np.median(c[(part=='head')&(lum>140)&(lum<190)&(c[:,0]-c[:,2]>60)],0); c[i]=c[i]*.15+sk*.85; print('red',red.round(),'skin',sk.round(),i.sum())
+np.savez(src[:-4]+'_raw.npz',c=c,pos=pos,no=no,part=part.astype(str),yy=yy,xx=xx,pic=toF(pos),V=V,F=F,nr=nr,vm=vm,Fi=Fi,uv=uv,own=np.asarray(own).astype(str),picV=toF(V),TX=TX)
 tex=np.zeros((TX,TX,3)); tex[yy,xx]=c; ix=nd.distance_transform_edt(~hit,return_indices=True)[1]; tex=tex[ix[0],ix[1]]; Image.fromarray(tex.clip(0,255).astype('uint8')).save(out+'/skin.png'); Image.fromarray(tex.clip(0,255).astype('uint8')).resize((1024,1024),Image.LANCZOS).save(out+'/skin.webp',quality=90)
 s=2/np.ptp(V[:,1]); base=V[:,1].min(); g=lambda p:(p-[0,base,0])*s   # two units tall, feet on the ground
 head=dict(names=names,parents=par,joints=g(JP).round(4).tolist(),n=len(V2),f=len(Fi)); json.dump(head,open(out+'/fig.json','w'))
