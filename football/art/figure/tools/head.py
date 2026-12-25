@@ -12,18 +12,25 @@ im=Image.open(D+id_+'.png').convert('RGB'); a=np.asarray(im).astype(float); H,W=
 ys,xs=np.where(M); s=(ys.max()-ys.min())/np.ptp(V[:,1]); p0=np.array([(xs.min()+xs.max())/2-(V[:,0].max()+V[:,0].min())/2*s,(ys.min()+ys.max())/2+(V[:,1].max()+V[:,1].min())/2*s,s,s]); q=3; dv=np.concatenate([V,V[F].mean(1)])
 def cost(p): h=np.zeros((H//q+1,W//q+1),bool); h[((p[1]-dv[:,1]*p[3])/q).astype(int).clip(0,H//q),((p[0]+dv[:,0]*p[2])/q).astype(int).clip(0,W//q)]=1; h=nd.binary_closing(h); mm=np.zeros_like(h); t=M[::q,::q]; mm[:t.shape[0],:t.shape[1]]=t; return 1-(h&mm).sum()/(h|mm).sum()
 r=minimize(cost,p0,method='Nelder-Mead',options=dict(maxfev=90,initial_simplex=np.array([p0]+[p0+d for d in np.diag([6,6,s*.04,s*.04])]))); p=r.x; print(id_,'outline agrees',round(1-r.fun,3)); to=lambda P:np.stack([p[0]+P[:,0]*p[2],p[1]-P[:,1]*p[3]],1)
+# lips and lids are painted, not carved: ledges there would throw shadows across the painted smile
+q0=to(V); u0=cfg['chin']-cfg['eye']; m0,h0_=cfg['mid'],cfg['half']; bump=lambda c,r,f_:1-(lambda t:t*t*(3-2*t))(np.clip((np.abs(c)-r)/f_,0,1)); fr0=V[:,2]>V[(np.abs(q0[:,0]-m0)<h0_*.5)&(np.abs(q0[:,1]-cfg['mouth'])<u0*.2),2].max()-.20
+wm=bump(q0[:,0]-m0,h0_*.46,h0_*.22)*bump(q0[:,1]-(cfg['mouth']+u0*.02),u0*.13,u0*.10)*fr0; we=bump(np.abs(q0[:,0]-m0)-h0_*.50,h0_*.26,h0_*.12)*bump(q0[:,1]-cfg['eye'],u0*.13,u0*.1)*fr0; W3=(wm*cfg.get('lips',1))[:,None]; W4=(we*cfg.get('lids',.8))[:,None]
+idx=np.where(we>0)[0]; Wi=Wm[idx]; Wb=W4[idx]*.6
+for i in range(45): V[idx]+=(Wi@V-V[idx])*Wb
 V0,F0=V,F; V,F=fs.simplify(V.astype(np.float32),F.astype(np.int32),target_count=int(NF*2.1)); V=V.astype(float); nr=np.asarray(trimesh.Trimesh(V,F,process=False).vertex_normals).copy(); xy=to(V)
 if len(sys.argv)>2 and sys.argv[2]=='lay':
     o,h,_=raster(xy[F],nr[F],F,H,W,V[F][:,:,2]); g=np.clip(o@np.array([-.3,.5,.8]),0,1)*200+40; g[~h]=255; Image.fromarray(np.concatenate([a.astype('uint8'),np.repeat(g[...,None],3,2).astype('uint8')],1)).save(D+id_+'_lay.png'); sys.exit()
-S=lambda v,a,b:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)); mid,eye,mouth,chin,cut,hw=[cfg[k] for k in('mid','eye','mouth','chin','cut','half')]; u=chin-eye   # u: eyes to chin in the picture, the measure of the face; half: half the width of the face at the eyes
+lumi_=lambda c:np.asarray(c).mean(-1); S=lambda v,a,b:(lambda t:t*t*(3-2*t))(np.clip((v-a)/(b-a),0,1)); mid,eye,mouth,chin,cut,hw=[cfg[k] for k in('mid','eye','mouth','chin','cut','half')]; u=chin-eye   # u: eyes to chin in the picture, the measure of the face; half: half the width of the face at the eyes
 hexc=lambda s:np.array([int(s[i:i+2],16) for i in(1,3,5)],float); skin,hair=hexc(cfg['skin']),hexc(cfg['hair']); extra=[hexc(c) for c in cfg.get('extra',[])]
 # ---- classes in the picture: 0 skin, 1 hair, 2 shirt, 3.. extras
 def lab(c): c=np.clip(c,0,255)/255; l=(c**2.2)@np.array([.2126,.7152,.0722]); r_=c.sum(-1)+.06; return np.stack([l**.42*1.0,c[...,0]/r_*2.2,c[...,1]/r_*2.2,c[...,2]/r_*2.2],-1)
 Y,X=np.mgrid[:H,:W]; soft=np.stack([nd.gaussian_filter(a[...,i],1.2) for i in range(3)],-1); P_=[skin,hair,np.array([150,150,150.])]+extra; d=np.stack([np.linalg.norm((lab(soft)-lab(c))*[1.5,1,1,1],axis=-1) for c in P_],-1); d[...,2]+=np.where(Y>cut-6,0,9); d[...,0]-=.05
 for i in range(len(extra)):   # bands, beads, glasses: only close to their own colour, and only where the notes say they are
-    far=d[...,3+i]>cfg.get('near',.3); z=(cfg.get('zone') or [None]*9)[i]; far|=(~((X>z[0]+mid)&(X<z[2]+mid)&(Y>z[1])&(Y<z[3])) if z else False); d[...,3+i]+=far*9
+    far=d[...,3+i]>cfg.get('near',.3); z=(cfg.get('zone') or [None]*9)[i]; far|=(~((X>z[0]+mid)&(X<z[2]+mid)&(Y>z[1])&(Y<z[3])) if z else False); no_=cfg.get('notin'); far|=(((X-mid)/no_[0])**2+((Y-(eye+.3*u))/no_[1])**2<1) if no_ else False; d[...,3+i]+=far*9
 cls=d.argmin(-1); face=((X-mid)/(hw*.86))**2+((Y-(eye+u*.28))/(u*.80))**2<1; cls[face&(cls!=0)&(cls<(3 if cfg.get('glasses') else 99))]=0; ax_=np.abs(X-mid)
 if not cfg.get('scarf'): cls[(Y>eye+u*.45)&(Y<cut-3)&(ax_<hw*.8)&(cls==1)]=0; e0,e1=cfg.get('ears',(-.15,.75)); cls[(cls==0)&(Y<chin)&((ax_>hw*1.42)|((ax_>hw*.93)&((Y<eye+u*e0)|(Y>eye+u*e1)))|(Y<eye-u*cfg.get('brow',.95)))]=1
+if not cfg.get('noears') and not cfg.get('scarf'):   # an ear in its own shade is still an ear
+    er=(ax_>hw*1.03)&(ax_<hw*1.5)&(Y>eye-u*.12)&(Y<eye+u*cfg.get('earlow',.40))&(cls==1)&(((lumi_(soft)>lumi_(skin)*.40)&(lumi_(soft)>lumi_(hair)*1.25)&(soft[...,0]-soft[...,1]>18))|((soft[...,1]<soft[...,0]*.62)&(soft[...,0]>55))); cls[nd.binary_opening(er,iterations=1)]=0
 # ---- seen from the front?
 k=2; _,_,zb=raster(xy[F]*k,np.zeros((len(F),3,1)),F,H*k,W*k,V[F][:,:,2]); zat=lambda q,z:z>nd.map_coordinates(zb,[(q[:,1]*k-.5).clip(0,H*k-1),(q[:,0]*k-.5).clip(0,W*k-1)],order=0,mode='nearest')-.02
 IN=nd.distance_transform_edt(M); inn=nd.map_coordinates(IN,[xy[:,1],xy[:,0]],order=1,mode='nearest'); vis=zat(xy,V[:,2])&(nr[:,2]>.3)&(inn>2.5); vc=cls[xy[:,1].round().astype(int).clip(0,H-1),xy[:,0].round().astype(int).clip(0,W-1)]; nc=len(P_)
@@ -42,8 +49,16 @@ if cfg.get('scarf'):   # only what the picture shows inside the face is skin; al
     for i in range(5): fc=.4*fc+.6*(W2@fc)
     fc=np.clip((fc-.5)*3+.5,0,1); pr[:]=0; pr[:,0]=fc; pr[:,1]=1-fc; own=pr.argmax(1)
 # ---- cut: the shirt goes, the neck ends just inside the collar of the body
+if cfg.get('trim'): own=np.where((own!=0)&(xy[:,1]>cfg['trim']),2,own)
 low=xy[:,1]>cut; gone=low&(np.isin(own,(0,2))|bool(cfg.get('cutall'))) | (own==2); f=F[~gone[F].all(1)]; el=np.linalg.norm(V[f]-V[np.roll(f,1,1)],axis=2).max(1); f=f[~((el>.11)&(xy[f][:,:,1].max(1)>cut-4))]; f=f[~(gone[f].any(1)&(own[f]==1).any(1))]
 import scipy.sparse.csgraph as cg; nlab,lb=cg.connected_components(adj(f,len(V))); ct=np.bincount(lb[f[:,0]],minlength=nlab); f=f[ct[lb[f[:,0]]]>len(f)*.006]; use,i=np.unique(f,return_inverse=True); f=i.reshape(-1,3); print('faces',len(f))
+# ---- the mouth: ledges and hollows there would tear the painted smile, so one smooth sheet is laid over it
+if cfg.get('lips',1):
+    rx,ry,yc_=hw*.70,u*cfg.get('lip',.225),mouth+u*.045; st=3; gx,gy=np.meshgrid(np.arange(mid-rx,mid+rx+st,st),np.arange(yc_-ry,yc_+ry+st,st)); em=lambda x_,y_:np.abs((x_-mid)/rx)**3+np.abs((y_-yc_)/ry)**3; e=em(gx,gy); Z=nd.map_coordinates(zb,[(gy*k-.5).clip(0,H*k-1),(gx*k-.5).clip(0,W*k-1)],order=0); Z=nd.median_filter(Z,5); kn=(e>.62)&(Z>Z.max()-.22); ux,uy=(gx-mid)/hw,(gy-mouth)/u; Q_=np.stack([np.ones(e.shape),ux,uy,ux**2,uy**2,ux*uy],-1); co=np.linalg.lstsq(Q_[kn],Z[kn],rcond=None)[0]; q_=Q_@co; R_=np.where(kn,Z-q_,0)
+    for i in range(700): B_=nd.gaussian_filter(R_,1.2,mode='nearest'); R_=np.where(kn,Z-q_,B_)
+    Z=nd.gaussian_filter(q_+R_,1.0)+.0015-.007*S(e,.86,1.02); q3=xy[f]; gone_=(em(q3[...,0],q3[...,1])<.72).all(1)&(V[f][...,2]>Z.max()-.34).all(1)&(own[f]!=1).all(1); f=f[~gone_]; f=use[f]; ev_=em(xy[:,0],xy[:,1]); pk=(V[:,2]>Z.max()-.3)&(own!=1); V=V.copy(); V[:,2]-=.045*(1-S(ev_,.55,.80))*pk; n_=len(V); PV=np.stack([(gx-p[0])/p[2],(p[1]-gy)/p[3],Z],-1); h_,w_=e.shape; id2=n_+np.arange(h_*w_).reshape(h_,w_); oke=(e<1.02); c0,c1,c2,c3=id2[:-1,:-1],id2[:-1,1:],id2[1:,:-1],id2[1:,1:]; ok4=oke[:-1,:-1]&oke[:-1,1:]&oke[1:,:-1]&oke[1:,1:]; new=np.concatenate([np.stack([c0,c2,c1],-1)[ok4],np.stack([c1,c2,c3],-1)[ok4]])
+    NP=np.stack([-np.gradient(Z,st/p[2],axis=1),np.gradient(Z,st/p[3],axis=0),np.ones_like(Z)],-1); NP/=np.linalg.norm(NP,axis=-1,keepdims=True); PV,NP=PV.reshape(-1,3),NP.reshape(-1,3); PV2,new2=fs.simplify(PV.astype(np.float32),(new-n_).astype(np.int32),target_count=700); nn_=cKDTree(PV).query(PV2)[1]; PV,NP,new=PV2.astype(float),NP[nn_],new2+n_
+    V=np.concatenate([V,PV]); nr=np.concatenate([nr,NP]); F=np.concatenate([F,new]); f=np.concatenate([f,new]); pz=np.zeros((len(PV),nc)); pz[:,0]=1; pr=np.concatenate([pr,pz]); own=pr.argmax(1); xy=to(V); SHEET=(n_,NP); use,i=np.unique(f,return_inverse=True); f=i.reshape(-1,3); print('mouth sheet',len(new),'taken out',gone_.sum())
 # ---- to the size and place of the body (two units tall): chin and neck go where the first boy has them
 J=dict(zip(H0['names'],np.array(H0['joints']))); BD=np.load('/home/user/art3d/boy_s_raw.npz',allow_pickle=True); bv,bp,bo=BD['V'],BD['picV'],BD['own'].astype(str); sb=2/np.ptp(bv[:,1]); base=bv[:,1].min(); ln=np.polyfit(bp[:,1],(bv[:,1]-base)*sb,1); yb=lambda py:ln[0]*py+ln[1]; nk=bv[bo=='neck']; zb0=(nk[:,2].min()+nk[:,2].max())/2*sb*.5+J['neck'][2]*.5; wb=np.ptp(np.percentile(nk[:,0],[3,97]))*sb
 NK=(0,1,2) if cfg.get('cutall') or cfg.get('scarf') else (0,2); EYE,CHIN,CUT=yb(181),yb(285),yb(322); g=(EYE-CHIN)/u*cfg.get('scale',1)   # units for every pixel of this picture
@@ -78,12 +93,14 @@ for i in range(6): Hc=Hc*.3+.7*(sp.diags(1/dg)@A0@Hc)
 n0=np.asarray(trimesh.Trimesh(V0,F0,process=False).vertex_normals); cav=((V0-Hc)*n0).sum(1); cav=cav/np.percentile(np.abs(cav),90); TH=cKDTree(V0); TV=cKDTree(V); med=np.median(a[(cls==0)&(Y>eye-u*.2)&(Y<chin)&(np.abs(X-mid)<hw*.8)&M],0); print('skin',med.round()); lumi=lambda c:c.mean(-1)
 okk=(cls==0)&M&(IN>3)&(np.abs(lumi(a)-med.mean())<60)&(Y<chin+u*.1); wt=nd.gaussian_filter(okk.astype(float),u*.22); low_=nd.gaussian_filter(lumi(a)*okk,u*.22)/np.maximum(wt,1e-3); gain=np.where(wt>.05,(med.mean()/np.maximum(low_,20)),1).clip(.7,1.5)**.65; al=a*gain[...,None]   # even light on the face
 inside=nd.distance_transform_edt(~(IN>2.5),return_indices=True)[1]; al=al[inside[0],inside[1]]
-feat=((ax_<hw*cfg.get('eyes',.88))&(Y>eye-u*.24)&(Y<eye+u*.2))|((ax_<hw*.78)&(Y>eye-u*cfg.get('brow',.95)*.62)&(Y<=eye-u*.24))|((ax_<hw*.6)&(Y>mouth-u*.34)&(Y<mouth+u*.2))   # brows, eyes, nose, mouth: only here may the face be dark or white
+feat=((ax_<hw*cfg.get('eyes',.82))&(Y>eye-u*.24)&(Y<eye+u*.2))|((ax_<hw*.78)&(Y>eye-u*cfg.get('brow',.95)*.62)&(Y<=eye-u*.24))|((ax_<hw*.6)&(Y>mouth-u*.34)&(Y<mouth+u*.2))   # brows, eyes, nose, mouth: only here may the face be dark or white
 odd=(np.abs(lumi(al)-med.mean())>med.mean()*.27)|(al[...,0]-al[...,2]<(med[0]-med[2])*.62); odd=nd.binary_dilation(odd&~feat,iterations=3)&~feat; g_=~odd&(cls==0)&(Y<cut); ix_=nd.distance_transform_edt(~g_,return_indices=True)[1]; f2=al[ix_[0],ix_[1]]; f2=np.stack([nd.gaussian_filter(f2[...,i],4) for i in range(3)],-1); al=np.where((odd|(~feat&(cls!=0)))[...,None],f2,al)
 inv=dict(P=Pn,T=cKDTree(Pn[:len(V)]))
 def colour(P,no):
-    d_,j=inv['T'].query(P,k=4,workers=4); w_=1/(d_+1e-5); w_/=w_.sum(1,keepdims=True); O=(V[j]*w_[...,None]).sum(1); q=(pr[j]*w_[...,None]).sum(1); q=q**4; q/=q.sum(1,keepdims=True); xy_=to(O); nz=(nr[j]*w_[...,None]).sum(1)[:,2]; smp=lambda im_:np.stack([nd.map_coordinates(im_[...,i],[xy_[:,1],xy_[:,0]],order=1,mode='nearest') for i in range(3)],1)
-    pic=smp(al); raw=smp(a); see=zat(xy_,O[:,2])*S(nz,.22,.6); c_=cav[TH.query(O,workers=4)[1]].clip(-1.6,1.6); shade=np.clip(1+c_*(.24 if HOOD is None else .07),.5,1.4)[:,None]
+    d_,j=inv['T'].query(P,k=4,workers=4); w_=1/(d_+1e-5); w_/=w_.sum(1,keepdims=True); O=(V[j]*w_[...,None]).sum(1); q=(pr[j]*w_[...,None]).sum(1); q=q**4; q/=q.sum(1,keepdims=True); xy_=to(O)
+    ex=np.stack([mid+P[:,0]/g,chin-(P[:,1]-CHIN)/g],1); fa=ex[:,1]<chin-u*.12; xy_[fa]=ex[fa]; O[fa]=np.stack([(ex[fa,0]-p[0])/p[2],(p[1]-ex[fa,1])/p[3],(P[fa,2]-zb0)/(p[2]*g)+zc],1)   # above the chin the way back to the picture is exact: eyes stay crisp
+    nz=(nr[j]*w_[...,None]).sum(1)[:,2]; smp=lambda im_:np.stack([nd.map_coordinates(im_[...,i],[xy_[:,1],xy_[:,0]],order=1,mode='nearest') for i in range(3)],1)
+    pic=smp(al); raw=smp(a); see=zat(xy_,O[:,2])*S(nz,.22,.6); mm_=bump(xy_[:,0]-mid,hw*.52,hw*.2)*bump(xy_[:,1]-(mouth+u*.02),u*.16,u*.08)*(O[:,2]>zc+(zf-zc)*.2); see=np.maximum(see,mm_*S(nz,-.35,0)); c_=cav[TH.query(O,workers=4)[1]].clip(-1.6,1.6); shade=np.clip(1+c_*(.24 if HOOD is None else .07),.5,1.4)[:,None]
     fl=[med*np.array([.985,.96,.95])]+[hexc(cfg.get('hairfill',cfg['hair']))*shade]+[np.tile(med,(1,1))*np.ones((len(P),1))]+[e*shade for e in extra]; fill=sum(q[:,i:i+1]*(x if x.ndim>1 else np.tile(x,(len(P),1))) for i,x in enumerate(fl))
     hc=hexc(cfg.get('hairfill',cfg['hair'])); lr=lumi(raw)[:,None]; hp=raw*np.minimum(1,lumi(hc)*cfg.get('shine',1.6)/np.maximum(lr,1))*.45+.55*hc*np.clip(lr/np.maximum(lumi(hc),1),.55,1.5); isf=(q[:,0]+q[:,2])[:,None]; isx=q[:,3:].sum(1)[:,None]; fr=pic*isf+raw*isx+hp*(1-isf-isx).clip(0,1); side=np.abs(xy_[:,0]-mid)/hw; see=see*np.where((q[:,0]>.5)&(side>.95),.35,1)*np.where(xy_[:,1]>chin+u*.12,.0,1)
     k_=see[:,None]; out=fr*k_+fill*(1-k_)

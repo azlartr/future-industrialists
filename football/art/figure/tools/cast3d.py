@@ -3,12 +3,15 @@
 import sys,json,os,numpy as np; from PIL import Image; from scipy import ndimage as nd; D='/home/user/art3d/heads/'
 def c(sheet,box,mid,eye,mouth,chin,cut,half,hair,**k): return dict(sheet=sheet,box=box,mid=mid,eye=eye,mouth=mouth,chin=chin,cut=cut,half=half,hair=hair,**k)
 CAST=dict(
- puffs=c('a',(36,392),222,247,315,370,404,94,'#1d1c22',extra=['#b48ae2'],band=262,zone=[[-118,104,118,235]]),
+ puffs=c('a',(36,392),222,247,315,370,404,94,'#1d1c22',extra=['#b48ae2'],band=238,notin=(106,150),zone=[[-118,104,118,235]]),
  jad=c('a',(430,786),611,244,315,370,404,98,'#1f1f24'),
- coco1=c('a',(862,1166),1017,230,308,367,402,105,'#1e1f26',ears=(-.15,.45),extra=['#e8c832','#b9b4ae'],zone=[[60,340,160,392],[-160,340,-90,388]]),
+ coco1=c('a',(862,1166),1017,230,308,367,402,105,'#1e1f26',lids=.3,ears=(-.15,.45),extra=['#e8c832','#b9b4ae'],zone=[[60,340,160,392],[-160,340,-90,388]]),
  coco2=c('b',(40,360),198,221,300,361,404,106,'#1b1b1f'),
  coco3=c('b',(445,772),607,222,298,351,398,90,'#1c1c20'),
  lemo1=c('b',(850,1160),1021,220,302,360,406,107,'#dac9a8',scarf=1,noears=1,shine=1.1),
+ lemo2=c('c',(62,372),217,227,299,360,402,99,'#1d1e22'),
+ lemo3=c('c',(450,768),606,243,315,370,410,103,'#6b4a33'),
+ braids=c('c',(836,1176),1010,235,309,362,408,101,'#3a2b28',trim=414,extra=['#e8702a'],zone=[[-150,392,-95,420]]),
 )
 def stand(a,mid,cut,W=480,sx=.74,sy=.42):
     # a head alone comes out hollow like a mask: it is set on a small grey body, which is dropped again afterwards

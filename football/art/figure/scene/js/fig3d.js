@@ -48,7 +48,7 @@ export class Figures {
   tex(src) { return this.pics[src] ||= this.image(src).catch(e => { delete this.pics[src]; throw e; }); }
   piece(src) { return this.pieces[src] ||= this.mesh(src).catch(e => { delete this.pieces[src]; throw e; }); }
   async mesh(src) {
-    const [h, b] = await Promise.all([fetch(src + '.json').then(r => r.json()), fetch(src + '.bin').then(r => r.arrayBuffer())]);
+    const h = await fetch(src + '.json').then(r => r.json()), b = h.b ? Uint8Array.from(atob(h.b), c => c.charCodeAt(0)).buffer : await fetch(src + '.bin').then(r => r.arrayBuffer()); h.b = 0;
     const g = this.g, n = h.n, f = { ...h }, va = f.va = g.createVertexArray(); g.bindVertexArray(va); let o = 0; const put = (loc, k, T, type, norm, int) => { const a = new T(b, o, n * k), v = g.createBuffer(); g.bindBuffer(g.ARRAY_BUFFER, v); g.bufferData(g.ARRAY_BUFFER, a, g.STATIC_DRAW); g.enableVertexAttribArray(loc); int ? g.vertexAttribIPointer(loc, k, type, 0, 0) : g.vertexAttribPointer(loc, k, type, norm, 0, 0); o += a.byteLength; return a; };
     const q = put(0, 4, Uint16Array, g.UNSIGNED_SHORT, true); put(1, 4, Int8Array, g.BYTE, true); put(2, 2, Uint16Array, g.UNSIGNED_SHORT, true); put(3, 4, Uint8Array, g.UNSIGNED_BYTE, true); put(4, 4, Uint8Array, g.UNSIGNED_BYTE, false, 1); const ib = g.createBuffer(); g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, ib); g.bufferData(g.ELEMENT_ARRAY_BUFFER, new Uint16Array(b, o, h.f * 3), g.STATIC_DRAW);
     f.pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) f.pos[i * 3 + j] = h.lo[j] + q[i * 4 + j] / 65535 * h.span; g.bindVertexArray(null); return f;
@@ -62,7 +62,7 @@ export class Figures {
     for (const q of ['L', 'R']) { const b = B.names.indexOf('foot' + q), s = q === 'L' ? 1 : -1, pt = [[0, 9, 9], [0, 0, -9]], P = B.pos; for (let i = 0; i < B.n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (x * s <= 0 || y > .12) continue; if (y < .03 && z < pt[0][2]) pt[0] = [x, y, z]; if (y < .05 && z > pt[1][2]) pt[1] = [x, y, z]; } for (const p of pt) f.soles.push({ b, p: p.map((v, i) => v * size[i]) }); }
     const lin = c => c || [1, 1, 1]; f.set = [{ va: B.va, f: B.f, lo: B.lo, span: B.span, tex: bt, mask: bm, size, off: [0, 0, 0], tone: H.skin && B.skin ? H.skin.map((v, i) => v / B.skin[i]) : lin(k.tone), shoe: lin(k.shoe) }, { va: H.va, f: H.f, lo: H.lo, span: H.span, tex: ht, mask: this.none, size: [big, big, big], off: n0.map((v, i) => nk[i] - v * big), tone: [1, 1, 1], shoe: [1, 1, 1] }]; return this.figs[id] = f;
   }
-  begin() { const g = this.g; g.bindFramebuffer(g.FRAMEBUFFER, null); g.disable(g.SCISSOR_TEST); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.enable(g.DEPTH_TEST); g.enable(g.CULL_FACE); g.useProgram(this.p); for (const k in this.light) g.uniform3fv(this.u[k], this.light[k]); this.n = 0; }
+  begin() { const g = this.g; g.bindFramebuffer(g.FRAMEBUFFER, null); g.disable(g.SCISSOR_TEST); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT); g.enable(g.DEPTH_TEST); g.disable(g.CULL_FACE); g.useProgram(this.p); for (const k in this.light) g.uniform3fv(this.u[k], this.light[k]); this.n = 0; }
   /* draws a figure into the next cell: turned to yaw (0 faces us, 90 runs to the right), seen from `down` degrees above. The feet stand
      at 80% of the cell's height, in its middle, and a cell is `span` figure units high */
   put(id, pose, yaw, { down = 16, span = 3, spin = 0, lift = 0, cast = null } = {}) {
@@ -71,6 +71,6 @@ export class Figures {
     g.uniformMatrix4fv(u.B, false, bones(f, pose)); g.uniformMatrix4fv(u.M, false, M); g.uniformMatrix3fv(u.R, false, R); g.uniform1f(u.grow, 0); g.uniform1f(u.push, 0);
     if (cast) { g.disable(g.CULL_FACE); g.uniform4f(u.flat_, .07, .1, .13, 1); } else g.uniform4f(u.flat_, 0, 0, 0, 0);
     for (const q of f.set) { g.bindVertexArray(q.va); g.activeTexture(g.TEXTURE1); g.bindTexture(g.TEXTURE_2D, q.mask); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, q.tex); g.uniform3fv(u.size, q.size); g.uniform3fv(u.off, q.off); g.uniform3fv(u.lo, q.lo); g.uniform1f(u.span, q.span); g.uniform3fv(u.tone, q.tone); g.uniform3fv(u.shoe, q.shoe); g.drawElements(g.TRIANGLES, q.f * 3, g.UNSIGNED_SHORT, 0); }
-    if (cast) g.enable(g.CULL_FACE); return [c * C, r * C, C, C];
+    if (cast) g.disable(g.CULL_FACE); return [c * C, r * C, C, C];
   }
 }
