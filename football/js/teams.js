@@ -2,14 +2,14 @@
 const T = (id, n, c, d, s, trim, k, g, kids) => ({ id, n, c, d, s, trim, k, g, kids });
 // c shirt, d deep ink, s shorts, trim collar and cuffs, k socks, g the keeper's shirt
 export const TEAMS = [
-  T('lemon', 'الليمون', '#f0c02c', '#7d5a0c', '#3f7040', '#4f8a3c', '#f6d65a', '#4f8a3c', [['puffs', 'نور'], ['jad', 'جاد'], ['coco1', 'زارا'], ['coco2', 'داني'], ['coco3', 'كاي']]),
+  T('lemon', 'الليمون', '#f0c02c', '#7d5a0c', '#3f7040', '#4f8a3c', '#f6d65a', '#8a5cc0', [['puffs', 'نور'], ['jad', 'جاد'], ['coco1', 'زارا'], ['coco2', 'داني'], ['coco3', 'كاي']]),
   T('berry', 'التوت', '#3a4fa3', '#1f2b63', '#efe6d2', '#f4ecd8', '#5f4db0', '#7a57b8', [['berr3', 'ميلو'], ['bob', 'مايا'], ['berr1', 'ريان'], ['berr2', 'مينا'], ['berr4', 'لونا']]),
   T('pomegranate', 'الرمان', '#c22f3c', '#6f1722', '#6f1d33', '#f3dcae', '#f3e3c2', '#e0a35c', [['lemo2', 'كريم'], ['boy', 'كنان'], ['lemo1', 'ليلى'], ['lemo3', 'زين'], ['braids', 'سلمى']]),
   T('coconut', 'جوز الهند', '#f3ead6', '#4d3322', '#6b4a32', '#8a6242', '#f3ead6', '#6b4a32', [['keeper', 'تيم'], ['girl2', 'لانا'], ['oran1', 'نوح'], ['oran2', 'نينا'], ['spike2', 'سامي']]),
-  T('orange', 'البرتقال', '#ef7a1c', '#8a3d0a', '#fff1d8', '#fff1d8', '#ef7a1c', '#3f8f86', [['wate3', 'ليو'], ['wate1', 'تارا'], ['wate2', 'روز'], ['drag4', 'كيرا'], ['ears', 'آدم']]),
-  T('grape', 'العنب', '#8a55bd', '#43205f', '#4a2568', '#66983f', '#66983f', '#66983f', [['grap2', 'رامي'], ['grap5', 'سليم'], ['grap1', 'ميرا'], ['grap4', 'ديما'], ['grap3', 'بدر']]),
+  T('orange', 'البرتقال', '#ef7a1c', '#8a3d0a', '#fff1d8', '#fff1d8', '#ef7a1c', '#fff1d8', [['wate3', 'ليو'], ['wate1', 'تارا'], ['wate2', 'روز'], ['drag4', 'كيرا'], ['ears', 'آدم']]),
+  T('grape', 'العنب', '#8a55bd', '#43205f', '#4a2568', '#66983f', '#66983f', '#f0b93a', [['grap2', 'رامي'], ['grap5', 'سليم'], ['grap1', 'ميرا'], ['grap4', 'ديما'], ['grap3', 'بدر']]),
   T('melon', 'البطيخ', '#3f9350', '#1f5230', '#e04a4d', '#f6f0dc', '#8fcb62', '#e04a4d', [['pome1', 'يونس'], ['pome3', 'عمر'], ['pome2', 'يارا'], ['pome4', 'دانا'], ['pome5', 'فارس']]),
-  T('dragon', 'فاكهة التنين', '#e6427f', '#7d1743', '#fbf6ea', '#a7d356', '#e6427f', '#a7d356', [['drag5', 'تيتو'], ['big', 'زيد'], ['drag2', 'بيلا'], ['drag1', 'ريو'], ['drag3', 'غيث']])
+  T('dragon', 'فاكهة التنين', '#e6427f', '#7d1743', '#fbf6ea', '#a7d356', '#e6427f', '#ffd84a', [['drag5', 'تيتو'], ['big', 'زيد'], ['drag2', 'بيلا'], ['drag1', 'ريو'], ['drag3', 'غيث']])
 ];
 /* Four stadiums. Each ground moves the ball in its own way (the numbers are in sim.js); warm and cool are the light on the children. */
 export const VENUES = [
