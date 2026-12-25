@@ -93,7 +93,9 @@ export class View {
     const x = this.x, [X, Y, k] = this.pr(p.x, p.z, p.y), g = .82 / this.zoom, y = Y - (this.f3 ? 1.66 : 1.38) * k - 6 + Math.sin(this.t * 5) * 3, w = this.W / 2 / this.zoom - 40, h = this.H / 2 / this.zoom - 40, dx = X - this.cam, dy = Y - .6 * k - this.cy; x.save();
     if (Math.abs(dx) > w + 26 || Math.abs(dy) > h + 26) { const m = Math.min(w / Math.abs(dx || 1), h / Math.abs(dy || 1)), u = 1 + Math.sin(this.t * 7) * .012; x.translate(this.cam + dx * m * u, this.cy + dy * m * u); x.rotate(Math.atan2(dy, dx)); x.scale(1.5 * g, 1.5 * g); x.lineJoin = 'round'; x.beginPath(); x.moveTo(16, 0); x.lineTo(-10, -17); x.lineTo(-4, 0); x.lineTo(-10, 17); x.closePath(); x.lineWidth = 9; x.strokeStyle = '#2b2226'; x.stroke(); x.fillStyle = this.kit[p.t].c; x.fill(); x.restore(); return; }   // your player is outside the picture: this way
     x.translate(X, y); x.scale(g, g);
-    if (s.charge >= 0) {   // the brush presses harder the longer you hold
+    if (s.hold) {   // how far the pass, the through ball or the high ball will go
+      const w = 84, c = s.hold.w; x.lineCap = 'round'; x.lineWidth = 14; x.strokeStyle = 'rgba(38,28,30,.8)'; x.beginPath(); x.moveTo(-w / 2, 0); x.lineTo(w / 2, 0); x.stroke(); x.lineWidth = 9.5; x.strokeStyle = '#fbf4e2'; x.stroke(); x.lineWidth = 9.5; x.strokeStyle = { a: '#e2821e', c: '#2f7f7a', v: '#7d4d98' }[s.hold.k]; x.beginPath(); x.moveTo(-w / 2, 0); x.lineTo(-w / 2 + w * Math.max(.02, c), 0); x.stroke();
+    } else if (s.charge >= 0) {   // the brush presses harder the longer you hold
       const w = 96, c = s.charge, hot = s.ink >= 1; x.lineCap = 'round'; x.lineWidth = 15; x.strokeStyle = 'rgba(38,28,30,.8)'; x.beginPath(); x.moveTo(-w / 2, 0); x.lineTo(w / 2, 0); x.stroke(); x.lineWidth = 10; x.strokeStyle = '#fbf4e2'; x.stroke(); if (hot) { x.strokeStyle = 'rgba(200,50,47,.45)'; x.lineWidth = 3; x.beginPath(); x.moveTo(-w / 2 + w * .7, -9); x.lineTo(-w / 2 + w * .7, 9); x.stroke(); }
       x.fillStyle = hot && c >= .7 ? (Math.sin(this.t * 30) > 0 ? '#ffd34d' : this.kit[p.t].c) : c > .94 ? '#c8322f' : this.mark1(p.t); x.beginPath(); x.moveTo(-w / 2, -1.5); x.lineTo(-w / 2 + w * c, -1.5 - 4.5 * c); x.arc(-w / 2 + w * c, 0, 1.5 + 4.5 * c, -1.57, 1.57); x.lineTo(-w / 2, 1.5); x.fill();
     } else { x.fillStyle = '#2b2226'; x.beginPath(); x.moveTo(-13, -13); x.quadraticCurveTo(0, -17, 13, -13); x.quadraticCurveTo(6, -2, 0, 5); x.quadraticCurveTo(-6, -2, -13, -13); x.fill(); x.fillStyle = this.kit[p.t].c; x.beginPath(); x.moveTo(-8, -11); x.quadraticCurveTo(0, -13.5, 8, -11); x.quadraticCurveTo(4, -3, 0, 1); x.quadraticCurveTo(-4, -3, -8, -11); x.fill(); } x.restore();
@@ -138,10 +140,11 @@ export class View {
 
 /* which drawing shows what a player is doing */
 export function pose(p, t, held) {
-  const a = p.act, v = Math.hypot(p.vx, p.vz), k = p.i === 0, o = { t: p.t, i: p.i, c: p.c, x: p.x, z: p.z, y: p.y, face: p.face, stam: p.stam, f: 'idle', m: { a: a && { k: a.k, t: a.t, s: a.s, d: a.d }, vx: p.vx, vz: p.vz, ph: p.ph, up: p.aloft, held: k && held, gk: k } };
+  const a = p.act, v = Math.hypot(p.vx, p.vz), k = p.i === 0, o = { t: p.t, i: p.i, c: p.c, x: p.x, z: p.z, y: p.y, face: p.face, stam: p.stam, f: 'idle', m: { a: a && { k: a.k, t: a.t, s: a.s, d: a.d, n: a.n, at: a.at }, vx: p.vx, vz: p.vz, ph: p.ph, up: p.aloft, held: k && held, gk: k } };
   if (a) {
     if (a.k === 'kick') o.f = a.t < .1 ? 'kick1' : a.t < .22 ? 'kick3' : a.t < .33 && !k ? 'kick4' : 'kick5';
-    else if (a.k === 'slide') { o.f = a.t < .55 ? 'slide' : 'idle'; }
+    else if (a.k === 'slide') { o.f = a.t < .55 ? 'slide' : 'idle'; } else if (a.k === 'head') { o.f = 'joy1'; o.rot = (a.t < a.at ? -.12 : .16) * p.face; }
+    else if (a.k === 'trick') { const u = a.t / a.d; o.f = a.n === 'stop' ? 'kick1' : 'run' + (Math.floor(p.ph * 8) % 8); if (a.n === 'step') o.rot = Math.sin(u * Math.PI * 2) * .13; else if (a.n === 'turn') o.face = Math.cos(u * Math.PI * 2) < 0 ? -p.face : p.face; else o.rot = Math.sin(u * Math.PI) * .12 * p.face; }
     else if (a.k === 'trip') o.f = a.t < .62 ? 'trip' : 'sad'; else if (a.k === 'sad') { o.f = 'sad'; o.sy = 1 + Math.sin(t * 2 + p.i) * .008; }
     else if (a.k === 'joy') { const u = (a.t * 1.25 + p.i * .21) % 1; if (k) { o.f = u < .3 ? 'kidle' : 'kjump'; } else o.f = u < .2 ? 'joy0' : p.i & 1 ? 'joy1' : 'cheer'; if (u > .2) { const w = (u - .2) / .8; o.y = .34 * 4 * w * (1 - w); } }
     else if (a.k === 'dive') { if (a.t > .74) o.f = 'kidle'; else { o.f = 'kdive'; const g = p.face, near = a.s < 0; o.face = near ? g * -1 : g; const up = clamp(1 - a.t / .3, 0, 1) * .5; o.rot = (near ? .42 : -.42) + (near ? -up : -up * .4); if (a.t > .5) o.rot *= 1 - (a.t - .5) / .24; } }

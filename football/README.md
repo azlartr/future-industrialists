@@ -13,4 +13,4 @@
 - `img/kids` ورقة لكل ولد، و`img/teams` صورة كل فريق للقائمة، و`img/places` الملاعب. طريقة رسمها ونصوصها في `art/`.
 - `fonts/` خط زين، رخصة OFL.
 
-الاختبارات: `node tools/simtest.mjs 6 harbour` و`node tools/crowdtest.mjs` و`node tools/ctltest.mjs` (سرعة استجابة التحكم) و`node tools/lawtest.mjs 10 0` (مباريات بلاعب مبتدئ آلي، لقياس الصعوبة) و`node tools/sotest.mjs` (ركلات الترجيح) و`node tools/e2e.cjs keys play` (أو `touch` و`port` و`turn`، والجزء الثاني `cards`).
+الاختبارات: `node tools/simtest.mjs 6 harbour` و`node tools/crowdtest.mjs` و`node tools/ctltest.mjs` (سرعة استجابة التحكم) و`node tools/lawtest.mjs 10 0` (مباريات بلاعب مبتدئ آلي، لقياس الصعوبة) و`node tools/airtest.mjs` (العرضيات والمراوغات والتسديدة الملفوفة) و`node tools/sotest.mjs` (ركلات الترجيح) و`node tools/e2e.cjs keys play` (أو `touch` و`port` و`turn`، والجزء الثاني `cards`).

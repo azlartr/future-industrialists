@@ -1,7 +1,6 @@
 # moves the finished 3D players from the workshop (g3) into the game: code, body and kits, heads; mesh and notes in one file each
 import json,base64,os,shutil,glob,sys
 G='/home/user/art/g3/'; O='/home/user/art/game/'; ready=sys.argv[1].split(',')
-for f in ('main','view','fig3d','moves','kids3d'): shutil.copy(G+f'js/{f}.js',O+f'js/{f}.js')
 k=open(O+'js/kids3d.js').read(); i=k.index('export const THREE'); open(O+'js/kids3d.js','w').write(k[:i]+"export const THREE = new Set(["+', '.join(f"'{t}'" for t in ready)+"]);\n")
 T={t['id']:t for t in json.load(open('/home/user/art3d/kit/teams.json'))}; import re
 t=open(O+'js/teams.js').read(); kids={}
