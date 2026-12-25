@@ -47,3 +47,4 @@ e=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); same=(HV[e[:,0]]>.5)==(HV[
 for i in range(7): m_=G@n2; m_/=np.linalg.norm(m_,axis=1,keepdims=True)+1e-9; n2=n2*(1-kv[:,None])+m_*kv[:,None]; n2/=np.linalg.norm(n2,axis=1,keepdims=True)+1e-9
 with open(out+'/fig.bin','r+b') as h_: h_.seek(len(vm)*12); h_.write(n2[vm].astype('<f4').tobytes())
 hit=np.zeros((TX,TX),bool); hit[yy,xx]=True; tex=np.zeros((TX,TX,3)); tex[yy,xx]=c; ix=nd.distance_transform_edt(~hit,return_indices=True)[1]; tex=tex[ix[0],ix[1]].clip(0,255).astype('uint8'); Image.fromarray(tex).save(out+'/skin.png'); Image.fromarray(tex).resize((1024,1024),Image.LANCZOS).save(out+'/skin.webp',quality=90); print('tidy done')
+np.savez(raw.replace('_raw.npz','_collar.npz'),top=T_,bottom=B_,ce=ce,HV=HV,c=c)

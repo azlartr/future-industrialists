@@ -5,7 +5,7 @@ import { P, U } from './sim.js';
 import { blob, grain, canvas, seeded } from './art.js';
 import { Body } from './moves.js';
 /* UP: how much of the stands is painted above the grass. HART, WIDE: the size of the picture. HALF: from the centre line to its edge */
-const UP = 300, HZ = -3753 + UP, HC = 65.3, F = 6969, SN = 71, X0 = 64, WIDE = 1824, HALF = WIDE - X0, HART = 952 + UP, KID = 1.46, TALL = 1.24, { L, D, G0, G1, GH } = P;
+const SUN = [-.62, -.3], UP = 300, HZ = -3753 + UP, HC = 65.3, F = 6969, SN = 71, X0 = 64, WIDE = 1824, HALF = WIDE - X0, HART = 952 + UP, KID = 1.46, TALL = 1.24, { L, D, G0, G1, GH } = P;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t);
 /* pixels per unit at a depth */
 export const SC = z => U / (1 / SN + z * U / F);
@@ -51,7 +51,7 @@ export class View {
     if (b.net) this.bulge(b);
     if (this.f3) this.figures(s, dt);
     // everyone and everything, far to near
-    if (this.goal) this.way(dt); for (const p of s.ps) if (!p.gone) this.disc(p); for (const p of s.ps) if (!p.gone) this.shade(p.x, p.z, .31 * (1 - Math.min(.5, p.y * .5)) * (p.f === 'slide' || p.f === 'trip' || p.f === 'kdive' ? 1.6 : 1), .9 - Math.min(.5, p.y * .4)); this.shade(b.x, b.z, .135 * (1 + Math.min(.5, b.y * .25)), .95 - Math.min(.6, b.y * .22));
+    if (this.goal) this.way(dt); for (const p of s.ps) if (!p.gone) this.disc(p); for (const p of s.ps) if (!p.gone) this.f3 && p.cast ? (this.shade(p.x, p.z, .2 * (1 - Math.min(.5, p.y * .5)), .7 - Math.min(.5, p.y * .4)), this.cast(p)) : this.shade(p.x, p.z, .31 * (1 - Math.min(.5, p.y * .5)) * (p.f === 'slide' || p.f === 'trip' || p.f === 'kdive' ? 1.6 : 1), .9 - Math.min(.5, p.y * .4)); this.shade(b.x, b.z, .135 * (1 + Math.min(.5, b.y * .25)), .95 - Math.min(.6, b.y * .22));
     if (s.ctrl) this.ring(s.ctrl, s); if (s.mate) this.target(s.mate);
     this.ribbon(); const list = [...s.ps.map(p => [p.z, 0, p]), [b.held ? b.z - .3 : b.z - .02, 1, b], [G0 + .01, 2, null]].sort((a, c) => c[0] - a[0]); for (const [, k, p] of list) k === 0 ? this.figure(p) : k === 1 ? this.football(b) : this.sideNet(b);
     if (s.ctrl) this.pointer(s.ctrl, s); if (this.names > 0) { this.names -= dt; this.tags(s); } this.effects(dt); this.sheetCard(dt);
@@ -65,12 +65,14 @@ export class View {
     for (const p of s.ps) { if (p.gone) continue; const [X, Y, k] = this.pr(p.x, p.z), n = this.who[p.t][p.i], h = Math.max(k * .2, 13 / this.css / this.zoom); x.font = `700 ${h}px Zain`; x.lineWidth = h * .34; x.strokeStyle = '#fbf6e9'; x.strokeText(n, X, Y + k * .1 + h * .7); x.fillStyle = this.ink2[p.t]; x.fillText(n, X, Y + k * .1 + h * .7); } x.restore();
   }
   /* 3D players: every one of them is turned, posed and lit in a cell of its own, then stands in line with everything else */
-  three(F, who) { this.f3 = F; this.who3 = who; this.body = {}; }
-  figures(s, dt) { const F = this.f3; F.begin(); for (const p of s.ps) { p.cell = null; const id = this.who3[p.t]?.[p.i]; if (!id || p.gone || !p.m) continue; const [X] = this.pr(p.x, p.z), w = this.W / 2 / this.zoom + 90; const B = this.body[p.t * 9 + p.i] ||= new Body(); const q = B.step(p, dt); if (Math.abs(X - this.cam) > w) continue; p.cell = F.put(id, q, B.yaw, { down: 17, span: 3.6, rim: .014 }); } }
-  figure(p) { if (p.gone) return; if (p.cell) { const [X, Y, s] = this.pr(p.x, p.z, p.y), w = TALL * 1.8 * s, c = p.cell; if (p.a !== undefined) this.x.globalAlpha = p.a; this.x.drawImage(this.f3.cv, c[0], c[1], c[2], c[3], X - w / 2, Y - w * .8, w, w); this.x.globalAlpha = 1; return; }
+  three(F, who) { this.f3 = who ? F : null; this.who3 = who; this.body = {}; }
+  figures(s, dt) { const F = this.f3; F.fit(TALL * 1.8 * SC(P.D * .4) * this.zoom * this.k); F.begin(); for (const p of s.ps) { p.cell = p.cast = null; const id = this.who3[p.t]?.[p.i]; if (!id || p.gone || !p.m) continue; const [X] = this.pr(p.x, p.z), w = this.W / 2 / this.zoom + 90; const B = this.body[p.t * 9 + p.i] ||= new Body(); const q = B.step(p, dt); if (Math.abs(X - this.cam) > w) continue; p.cell = F.put(id, q, B.yaw, { down: 17, span: 3.6 }); p.cast = F.low ? null : F.put(id, q, B.yaw, { down: 30, span: 3.6, cast: SUN }); } F.shot(); }
+  /* the sun stands on the right, so everybody's own shape lies on the grass to the left of him */
+  cast(p) { const c = p.cast; if (!c || p.gone) return; const up = p.y || 0, [X, Y, s] = this.pr(p.x + SUN[0] * up, p.z - SUN[1] * up), w = TALL * 1.8 * s; this.x.globalAlpha = .42; this.x.drawImage(this.f3.pic, c[0], c[1], c[2], c[3], X - w / 2, Y - w * .8, w, w); this.x.globalAlpha = 1; }
+  figure(p) { if (p.gone) return; if (this.f3 && p.cell) { const [X, Y, s] = this.pr(p.x, p.z, p.y), w = TALL * 1.8 * s, c = p.cell; if (p.a !== undefined) this.x.globalAlpha = p.a; this.x.drawImage(this.f3.pic, c[0], c[1], c[2], c[3], X - w / 2, Y - w * .8, w, w); this.x.globalAlpha = 1; return; }
     const f = this.dress[p.t][p.c]; let i = f?.[p.f] || f?.idle; if (!i) return; const x = this.x, [X, Y, s] = this.pr(p.x, p.z, p.y), S = KID * s * (p.f === 'joy1' || p.f === 'kjump' ? 1.04 : 1) ; x.save(); x.translate(X, Y); x.scale(p.face * (p.sx || 1), p.sy || 1); if (p.rot) { x.translate(0, -S * .38); x.rotate(p.rot); x.translate(0, S * .38); } if (p.a !== undefined) x.globalAlpha = p.a; x.drawImage(i.c, (i.x - .47) * S, (i.y - .911) * S, i.w * S, i.h * S); x.restore();
   }
-  football(b) { const x = this.x, [X, Y, s] = this.pr(b.x, b.z, b.y - P.R), r = P.R * s * 1.12; x.save(); x.translate(X, Y - r); x.fillStyle = '#1d1620'; x.beginPath(); x.arc(0, 0, r + (r * .2 + 1) / Math.max(1, this.zoom / 1.2), 0, 7); x.fill(); x.rotate(b.a % 6.2832); x.drawImage(this.ballImg, -r, -r, 2 * r, 2 * r); x.rotate(-(b.a % 6.2832)); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(96,92,132,.34)'; x.beginPath(); x.arc(0, 0, r * .97, 0, 7); x.clip(); x.beginPath(); x.rect(-r, -r, 2 * r, 2 * r); x.arc(r * .34, -r * .36, r * .98, 0, 7, true); x.fill('evenodd'); x.restore(); }
+  football(b) { const x = this.x, [X, Y, s] = this.pr(b.x, b.z, b.y - P.R), r = P.R * s * 1.12; x.save(); x.translate(X, Y - r); x.fillStyle = '#1d1620'; x.beginPath(); x.arc(0, 0, r + (r * .1 + 1) / Math.max(1, this.zoom / 1.2), 0, 7); x.fill(); x.rotate(b.a % 6.2832); x.drawImage(this.ballImg, -r, -r, 2 * r, 2 * r); x.rotate(-(b.a % 6.2832)); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(96,92,132,.34)'; x.beginPath(); x.arc(0, 0, r * .97, 0, 7); x.clip(); x.beginPath(); x.rect(-r, -r, 2 * r, 2 * r); x.arc(r * .34, -r * .36, r * .98, 0, 7, true); x.fill('evenodd'); x.restore(); }
   /* everybody stands on a patch of his team's colour: my side has a white rim, the other side a dark one with a gap in it */
   disc(p) { const x = this.x, [X, Y, s] = this.pr(p.x, p.z), r = .37 * s, q = Math.max(s / 135, .5 / this.css / this.zoom), mine = p.t === 0; x.save(); x.translate(X, Y - 1); x.scale(1, .5); x.globalAlpha = .82; x.fillStyle = this.mark1(p.t); x.beginPath(); x.arc(0, 0, r, 0, 7); x.fill(); x.globalAlpha = 1; x.lineWidth = 5 * q; x.strokeStyle = mine ? '#fffdf6' : '#1d1620'; if (!mine) x.setLineDash([r * .9, r * .3]); x.beginPath(); x.arc(0, 0, r, 0, 7); x.stroke(); x.restore(); }
   /* which goal is mine to shoot at: arrows run over the grass for a moment at the start of each half */
