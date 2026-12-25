@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas><script type="module">
+import {View,pose} from './js/view.js'; import {P,U} from './js/sim.js'; import {KITS,load} from './js/art.js'; import {VENUES} from './js/teams.js'; import {Figures} from './js/fig3d.js';
+const q=new URLSearchParams(location.search),id=q.get('f')||'doll',{L,D,G0,G1,GH}=P,C=D/2; const [pano,ball]=await Promise.all([load('img/places/grass.webp'),load('img/ball.webp')]); const V=new View(document.getElementById('c'),pano,ball); V.place(pano,VENUES[0]); V.kits(KITS[0],KITS[1]); V.dress=[{},{}]; V.who=[[''],['']]; V.ink2=['#000','#000'];
+const F=new Figures(+(q.get('cell')||384),5,3); await F.load(id,`img/fig/${id}/`); V.three(F,[{1:id},{}]);
+let T,p,b,way,wi,st,goalT,first; const reset=()=>{T=0;st='run';goalT=0;first=1;p={t:0,i:1,x:-3.6,y:0,z:4.6,vx:2,vz:0,face:1,ph:0,stam:1,act:null};b={x:-3,y:.17,z:4.6,vx:0,vy:0,vz:0,a:0,o:p,net:false};way=[[1.5,4.2,3.6],[5.4,5.2,3.6],[6.6,8.4,3.1],[4.2,10.6,2.9],[2.6,8.4,2.7],[5,7.2,3.4],[9.3,7.6,4.2]];wi=0;V.body={};V.cheer=0;V.fx=[];V.trail=[];V.stains=[];}; reset(); window.reset=reset;
+const go=(x,z,s,dt)=>{const dx=x-p.x,dz=z-p.z,l=Math.hypot(dx,dz)||1,k=1-Math.exp(-dt*5.5);p.vx+=(dx/l*s-p.vx)*k;p.vz+=(dz/l*s-p.vz)*k;if(Math.abs(p.vx)>.4)p.face=Math.sign(p.vx);return l;};
+window.tick=dt=>{T+=dt;if(p.act)p.act.t+=dt;
+ if(st==='run'){const w=way[wi],l=go(...w,dt);if(l<.7&&++wi>=way.length){st='shot';p.act={k:'kick',t:0,d:.46};}}
+ else if(st==='shot'){p.vx*=Math.exp(-dt*3);p.vz*=Math.exp(-dt*5);if(b.o&&p.act.t>.085){b.o=null;const tx=L+.5,tz=C+1.5,t=(tx-b.x)/12.5;b.vx=12.5;b.vz=(tz-b.z)/t;b.vy=(1.25-b.y)/t+4.6*t;V.burst(b.x,b.z,b.y);V.splash(b.x,b.z,.1,'#e8b32c',12,2.6);V.shake=5;}if(p.act.t>.55){p.act=null;st='watch';goalT=T;}}
+ else if(st==='watch'){p.vx*=Math.exp(-dt*6);p.vz*=Math.exp(-dt*6);if(T-goalT>1)st='away';}
+ else if(st==='away'){if(go(8.4,4.4,4.2,dt)<.6){st='joy';p.face=1;p.act={k:'joy',t:0};}}
+ else if(st==='joy'){p.vx*=Math.exp(-dt*9);p.vz*=Math.exp(-dt*9);}
+ p.x+=p.vx*dt;p.z+=p.vz*dt;const v=Math.hypot(p.vx,p.vz);p.ph=(p.ph+v*dt/1.62)%1;
+ if(b.o){const k=.36+.1*Math.abs(Math.sin(p.ph*6.283)),ux=v>.3?p.vx/v:p.face,uz=v>.3?p.vz/v:0,e=1-Math.exp(-dt*26);b.x+=(p.x+ux*k-b.x)*e;b.z+=(p.z+uz*k-b.z)*e;b.a+=v*dt*4.4*p.face;}
+ else{if(!b.net){b.vy-=9.2*dt;b.x+=b.vx*dt;b.z+=b.vz*dt;b.y+=b.vy*dt;b.a+=dt*16;V.mark(b,0,1);if(b.x>L+.75){b.net=true;b.vx=0;b.vz=0;V.cheer=5;V.splash(b.x,b.z,1.1,'#e8b32c',22,3.4);}}else{b.vy-=9.2*dt;b.y=Math.max(P.R,b.y+b.vy*dt);if(b.y<=P.R)b.vy*=-.3;}}
+ const o=pose(p,T,false);const near=st==='joy'?1:st==='away'?.5:0;V.draw({ps:[o],b:{...b,held:false},ctrl:null,mate:null},dt,{zoom:st==='joy'?4.3:st==='away'?3.4:st==='run'?(T<1.6?3.9:3.2):1.75,focus:near?{x:p.x,z:p.z}:b.o?{x:(p.x*2+b.x)/3,z:p.z*.7+b.z*.3}:{x:(p.x+b.x*1.6)/2.6,z:(p.z+b.z)/2},fast:near?2.6:4,snap:first});first=0;return T;};
+window.__ready=1; if(!q.get('hold')){let l=performance.now();(function f(n){tick(Math.min(.04,(n-l)/1000));l=n;if(T>12.5)reset();requestAnimationFrame(f)})(l)}
+</script>

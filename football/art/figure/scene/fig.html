@@ -1,0 +1,8 @@
+<!doctype html><body style="margin:0;background:#7fa06a"><script type="module">
+import {Figures} from './js/fig3d.js'; import * as M from './js/moves.js';
+const q=new URLSearchParams(location.search),id=q.get('f')||'doll',S=+q.get('s')||240,sheet=q.get('m')||'run',F=new Figures(S,sheet==='big'?4:8,4); await F.load(id,`img/fig/${id}/`); window.F=F; F.begin(); const y=+(q.get('y')||80),o={down:+(q.get('d')||16),span:+(q.get('h')||3)};
+if(sheet==='run'){for(let i=0;i<8;i++)F.put(id,M.run(i/8,1),y,o);for(let i=0;i<8;i++)F.put(id,M.run(i/8,1),35,o);for(let i=0;i<8;i++)F.put(id,M.run(i/8,0),y,o);for(let i=0;i<8;i++)F.put(id,M.run(i/8,.5),y+100,o);}
+else if(sheet==='acts'){for(let i=0;i<8;i++)F.put(id,M.KICK(i*.065),y,o);for(let i=0;i<8;i++)F.put(id,M.JOY(i/8),25,o);for(let i=0;i<4;i++)F.put(id,M.IDLE(i*.6),20+i*45,o);F.put(id,M.SAD(0),30,o);F.put(id,M.SAD(1),-30,o);F.put(id,M.SLIDE,y,o);F.put(id,M.TRIP,y,o);for(let i=0;i<8;i++)F.put(id,M.KICK(i*.065),-130,o);}
+else if(sheet==='big'){for(let i=0;i<4;i++)F.put(id,M.IDLE(i),[0,40,85,150][i],{...o,rim:.008});for(let i=0;i<4;i++)F.put(id,i<2?M.run(i*.3,1):i<3?M.KICK(.2):M.JOY(.6),[35,-50,60,20][i],{...o,rim:.008});} else {const {REST}=await import('./js/fig3d.js'); const A={...REST,ouL:F.figs[id].arm,ouR:F.figs[id].arm,elL:0,elR:0,abL:F.figs[id].leg,abR:F.figs[id].leg}; for(let i=0;i<8;i++)F.put(id,A,i*45,{...o,down:+(q.get('d')||4),rim:0});for(let i=0;i<8;i++)F.put(id,REST,i*45,o);}
+document.body.append(F.cv); window.__ready=1;
+</script>

@@ -1,0 +1,4 @@
+<!doctype html><body style="margin:0;background:#fff"><script type="module">
+import {Figures,REST} from './js/fig3d.js'; const q=new URLSearchParams(location.search),F=new Figures(1024,1,1); const f=await F.load('boy','img/fig/boy/'); if(!q.get('skin')){const g=F.g;g.bindTexture(g.TEXTURE_2D,f.tex);g.texImage2D(g.TEXTURE_2D,0,g.RGBA,1,1,0,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array([205,200,196,255]));g.texParameteri(g.TEXTURE_2D,g.TEXTURE_MIN_FILTER,g.LINEAR);}
+const A={...REST,ouL:f.arm,ouR:f.arm,elL:0,elR:0,abL:f.leg,abR:f.leg}; F.begin(); F.put('boy',A,+q.get('y'),{down:0,span:2.58,rim:0}); F.cv.style='position:absolute;left:0;top:0'; document.body.append(F.cv); window.__ready=1;
+</script>

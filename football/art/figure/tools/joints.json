@@ -1,0 +1,3 @@
+{"hips":[388,578,null],"spine":[388,500,"hips"],"chest":[388,400,"spine"],"neck":[388,300,"chest"],"head":[388,272,"neck"],
+"armL":[462,342,"chest"],"foreL":[562,452,"armL"],"handL":[628,520,"foreL"],"armR":[314,342,"chest"],"foreR":[214,452,"armR"],"handR":[146,520,"foreR"],
+"legL":[436,612,"hips"],"shinL":[455,742,"legL"],"footL":[474,890,"shinL"],"toeL":[500,948,"footL",0.12],"legR":[340,612,"hips"],"shinR":[322,742,"legR"],"footR":[302,890,"shinR"],"toeR":[275,948,"footR",0.12]}
