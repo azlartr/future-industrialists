@@ -49,7 +49,7 @@ def dress(t,gk):
     # a stripe down the side of the shorts, a ring on the socks
     e=(mat==SHORT)&(no[:,0]*np.where(px>388,1,-1)>.25)&(np.abs(pos[:,2]-zs)<.034); o[e]=tr*soft[e]
     i=mat==SOCK; o[i]=hexc(t['k'])*soft[i]; r=(mat==SOCK)&(py>HEMS[2]+8)&(py<HEMS[2]+20); o[r]=(tr if np.abs(tr-hexc(t['k'])).sum()>90 else hexc(t['d']))*soft[r]
-    i=mat==SKIN; o[i]=c[i]; i=mat==SHOE; o[i]=np.clip(c[i].mean(1)/med[SHOE].mean(),.4,1.6)[:,None]*np.array([200,200,200.]); i=mat==LACE; o[i]=c[i]
+    i=mat==SKIN; o[i]=med[SKIN]+np.clip(c[i]-med[SKIN],-22,22)*np.where(np.abs(c[i]-med[SKIN]).max(1)>58,0,1)[:,None]; i=mat==SHOE; o[i]=np.clip(c[i].mean(1)/med[SHOE].mean(),.4,1.6)[:,None]*np.array([200,200,200.]); i=mat==LACE; o[i]=c[i]
     m=mat==SKIN
     if gk:   # long sleeves and gloves
         i=(mat==SKIN)&isin('armL','armR','foreL','foreR'); o[i]=body*soft[i]; i=(mat==SKIN)&isin('handL','handR'); o[i]=np.array([244,240,230.])*(1+(L[i]-1)*1.2); w=(al>228)&(al<256)&isin('foreL','foreR','handL','handR')&(mat==SKIN); o[w]=tr*soft[w]; m=m&~isin('armL','armR','foreL','foreR','handL','handR')
@@ -58,5 +58,15 @@ def dress(t,gk):
 T=json.load(open(KIT+'teams.json')); pick=sys.argv[2].split(',') if len(sys.argv)>2 else [t['id'] for t in T]
 for t in T:
     if t['id'] in pick: dress(t,0); dress(t,1)
-with open(out+'/body.bin','wb') as g: [g.write(a.tobytes()) for a in(P[m].astype('<f4'),N_[m].astype('<f4'),uv.astype('<f4'),W_[m].astype('<f4'),J_[m].astype('<u2'),fi.astype('<u4'))]
-json.dump(dict(h,n=len(m),f=len(fi)),open(out+'/body.json','w')); print({k:os.path.getsize(out+'/'+k)//1024 for k in sorted(os.listdir(out))})
+# a skin-coloured cap closes the collar from inside, so that no neck, thin or wide, leaves a gap
+jn=dict(zip(h['names'],np.array(h['joints']))); pos=(pos-[0,V[:,1].min(),0])*(2/np.ptp(V[:,1])); q=(mat==TRIM)&(np.abs(pos[:,0])<.24)&(pos[:,1]>jn['chest'][1]); c0=pos[q].mean(0); an=np.arctan2(pos[q,2]-c0[2],pos[q,0]-c0[0]); K=24; ring=[]
+for k in range(K):
+    w=np.argsort(np.abs((an-(k/K*2*np.pi)+np.pi)%(2*np.pi)-np.pi))[:160]; g=pos[q][w]; r=np.hypot(g[:,0]-c0[0],g[:,2]-c0[2]); ring.append((np.percentile(r,30),np.percentile(g[:,1],60)))
+ring=np.array(ring); ring=(ring+np.roll(ring,1,0)+np.roll(ring,-1,0))/3; print('collar',c0.round(3),ring[::4].round(3).tolist())
+t_=np.arange(K)/K*2*np.pi; pt=lambda f_,up:np.stack([c0[0]+np.cos(t_)*ring[:,0]*f_,ring[:,1]+up,c0[2]+np.sin(t_)*ring[:,0]*f_],1); cap=np.concatenate([pt(1.02,-.03),pt(.86,-.004),pt(.5,.016),[[c0[0],ring[:,1].mean()+.02,c0[2]]]]); n0=np.concatenate([np.stack([np.cos(t_)*a_,np.full(K,b_),np.sin(t_)*a_],1) for a_,b_ in((.6,.8),(.4,.9),(.15,1))]+[[[0,1,0]]]); tri=[]
+for r_ in range(2):
+    for k in range(K): a_,b_=r_*K+k,r_*K+(k+1)%K; tri+=[[a_,a_+K,b_],[b_,a_+K,b_+K]]
+tri+=[[2*K+k,3*K,2*K+(k+1)%K] for k in range(K)]; tri=np.array(tri); fn=np.cross(cap[tri[:,1]]-cap[tri[:,0]],cap[tri[:,2]]-cap[tri[:,0]]); tri=tri if fn[:,1].mean()>0 else tri[:,::-1]
+clear=nd.distance_transform_edt(np.where(hit,0,0)+0) if 0 else None; sk=np.zeros((TX,TX),bool); i=(mat==SKIN)&isin('shinL','shinR','legL','legR'); sk[yy[i],xx[i]]=1; e_=nd.distance_transform_edt(sk); yk,xk=np.unravel_index(e_.argmax(),e_.shape); print('skin spot',e_.max())
+Pm,Nm,Wm_,Jm=P[m],N_[m],W_[m],J_[m]; fi=np.concatenate([fi,tri+len(Pm)]); Pm=np.concatenate([Pm,cap]); Nm=np.concatenate([Nm,n0]); uv=np.concatenate([uv,np.tile([(xk+.5)/TX,(yk+.5)/TX],(len(cap),1))]); w_=np.zeros((len(cap),4)); w_[:,0]=1; Wm_=np.concatenate([Wm_,w_]); j_=np.zeros((len(cap),4),int); j_[:,0]=h['names'].index('chest'); Jm=np.concatenate([Jm,j_])
+from pack import write; write(out+'/body',h,Pm,Nm,uv,Wm_,Jm,fi,dict(skin=[round(float(v),1) for v in med[SKIN]])); print({k:os.path.getsize(out+'/'+k)//1024 for k in sorted(os.listdir(out))})

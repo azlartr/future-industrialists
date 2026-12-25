@@ -8,7 +8,8 @@ import * as au from './audio.js';
 const FRAME_MAX = 420, $ = id => document.getElementById(id), G = $('game'), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const names = k => KITS[k].kids.map(q => q[1]);
 const mem = { get(k, d) { try { return JSON.parse(localStorage.getItem('paintpitch.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('paintpitch.' + k, JSON.stringify(v)); } catch { } } };
-let V, sim, state = 'load', kitA = mem.get('team', 0), kitB = mem.get('rival', 1), place = mem.get('place', 0), worn = [0, 1], ball, level = mem.get('level', 0), sound = mem.get('snd', true), half = 90, acc = 0, slow = 0, stop = 0, hist = [], replay = null, goalT = 0, warned = false, watch = null, mate = null, seen = mem.get('seen', 0), touch = matchMedia('(pointer:coarse)').matches, demo = false, lastPass = 0;
+let V, sim, state = 'load', kitA = mem.get('team', 0), kitB = mem.get('rival', 2), place = mem.get('place', 0), worn = [0, 1], ball, level = mem.get('level', 0), sound = mem.get('snd', true), half = 90, acc = 0, slow = 0, stop = 0, hist = [], replay = null, goalT = 0, warned = false, watch = null, mate = null, seen = mem.get('seen', 0), touch = matchMedia('(pointer:coarse)').matches, demo = false, lastPass = 0;
+if (!mem.get('alive', 0)) { kitA = 0; kitB = 2; mem.set('alive', 1); }   // the two teams that live first are the first ones everybody sees
 const wear = {}, land = {}; const venue = v => land[v] ||= load(`img/places/${VENUES[v].id}.webp`).then(i => { if (!i) delete land[v]; return i; });
 const outfit = (k, v) => wear[k + '.' + v] ||= wardrobe(KITS[k], Math.min(FRAME_MAX, Math.ceil(300 * (V ? V.k : 1) * 1.05)), VENUES[v]);
 
