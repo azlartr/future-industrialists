@@ -39,6 +39,7 @@
   <section id="menu" class="sheet" hidden>
     <div class="step" id="m1">
       <h1>ملعب الألوان</h1>
+      <div class="lv" id="mode" role="radiogroup" aria-label="نوع اللعب"><button type="button" data-m="match">مباراة</button><button type="button" data-m="league">الدوري</button><button type="button" data-m="cup">البطولة</button></div>
       <h2 id="lpa">اختر فريقك</h2>
       <div class="shirts" id="pa" role="radiogroup" aria-labelledby="lpa"></div>
       <div class="five" id="five" aria-live="polite"></div>
@@ -49,6 +50,12 @@
       <div class="row"><h2 id="lpv">الملعب</h2><div class="places" id="pv" role="radiogroup" aria-labelledby="lpv"></div><p class="note" id="vd" aria-live="polite"></p></div>
       <div class="row"><h2 id="llv">قوة الخصم</h2><div class="lv" id="lv" role="radiogroup" aria-labelledby="llv"><button data-l="0">سهل</button><button data-l="1">متوسط</button><button data-l="2">قوي</button></div></div>
       <div class="go"><button class="cta" id="bplay"><span>يلا نلعب</span></button><button class="txt" id="bback">غيّر فريقي</button></div>
+    </div>
+    <div class="step season" id="m3" hidden>
+      <div class="sh"><h1 id="st"></h1><p id="sp"></p></div>
+      <div class="sn" id="sn"></div>
+      <div class="sl"><div class="tabs" id="tabs" role="tablist"></div><div id="sv" role="tabpanel" aria-live="polite"></div></div>
+      <div class="go"><button class="cta" id="bround"><span></span></button><button class="txt" id="bout">رجوع</button></div>
     </div>
   </section>
 

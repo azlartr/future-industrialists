@@ -3,7 +3,7 @@
    Perspective numbers are the ones the picture was planned with (field.py); lengths in the sim are units of U metres. */
 import { P, U } from './sim.js';
 import { blob, grain, canvas, seeded } from './art.js';
-import { Body } from './moves.js'; import { Scene } from './scene3d.js';
+import { Body } from './moves.js'; import { Scene, SIZE } from './scene3d.js'; import { handOf } from './fig3d.js';
 /* UP: how much of the stands is painted above the grass. HART, WIDE: the size of the picture. HALF: from the centre line to its edge */
 const SUN = [-.62, -.3], UP = 300, HZ = -3753 + UP, HC = 65.3, F = 6969, SN = 71, X0 = 64, WIDE = 1824, HALF = WIDE - X0, HART = 952 + UP, KID = 1.46, TALL = 1.24, LIVE = TALL * 1.17, { L, D, G0, G1, GH } = P;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t);
@@ -28,6 +28,7 @@ export class View {
   resize() { const r = { width: this.cv.clientWidth, height: this.cv.clientHeight }; this.css = Math.max(.2, r.height / 720); const k = Math.min(window.devicePixelRatio || 1, 2, 1080 / Math.max(1, r.height)); this.cv.width = Math.max(2, Math.round(r.width * k)); this.cv.height = Math.max(2, Math.round(r.height * k)); this.H = 720; this.W = 720 * this.cv.width / this.cv.height; this.k = this.cv.height / 720;
     this.base = Math.max(720 / (HART - 60), Math.min(720 / clamp(r.height * 1.85, 640, 880), this.W / 960)); }   // a big screen shows almost the whole depth of the pitch, a small one comes closer so the children stay easy to see
   kits(a, b) { this.kit = [a, b]; this.splat = [a, b].map((k, i) => [0, 1, 2].map(j => blob(420, 420, k.c, { seed: 11 + i * 7 + j, shape: 'splat', drops: 26 }))); this.stains = []; this.drop = {}; for (const k of [a, b]) for (const c of [k.c, k.d]) this.drop[c] = [0, 1, 2].map(j => blob(56, 56, c, { seed: 60 + j, rough: 1.2 })); }
+  hand(t, i) { const k = this.seen3?.find(q => q.t === t && q.i === i), f = k && this.f3?.figs[k.id]; return f ? handOf(f, k, SIZE, U) : null; }   // where this child's left hand was in the last picture
   pr(x, z, y = 0) { if (this.deep) return this.scene.pr(x, z, y, this.W, this.H); const s = SC(z); return [x * s, HZ + HC * s / U - y * s, s]; }
 
   /* the stick is held against the picture, not against the grass: which way must a child at x, z run so that he moves
@@ -83,8 +84,8 @@ export class View {
   live(s, dt, o) {
     const x = this.x, W = this.W, H = this.H, S = this.scene, F = this.f3, b = s.b, cv = this.cv, V = this.venue, cine = this.close = !!o.cam; this.t += dt; this.shake *= Math.exp(-dt * 7); this.sway += ((o.sway || 0) - this.sway) * Math.min(1, dt * 3);
     const cam = cine ? { ...o.cam } : { ...this.tele(b, dt, o) }, k = this.shake * .006; cam.at = [cam.at[0] + Math.sin(this.t * 71) * k, cam.at[1] + Math.cos(this.t * 63) * k, cam.at[2]]; cam.roll = (cam.roll || 0) + this.sway * .013; this.pan = cam.at[0] * 50; this.cam = W / 2; this.cy = H / 2; this.zoom = 1; if (this.cheer > 0) this.cheer -= dt;
-    const kids = []; for (const p of s.ps) { const id = this.who3[p.t]?.[p.i]; if (!id || p.gone || !p.m || (cine && o.hide?.has(p.t * 9 + p.i))) continue; const B = this.body[p.t * 9 + p.i] ||= new Body(); kids.push({ id, q: B.step(p, dt), yaw: p.yaw ?? B.yaw, x: p.x, y: p.y || 0, z: p.z }); }
-    if (!b.net) this.hit = null; else this.hit ||= { t: this.t, x: b.x, y: Math.max(.3, b.y), z: b.z }; const h = this.hit, u = h ? this.t - h.t : 0, fine = this.fine * (this.tier ? .62 : 1), sc = { w: cv.width * fine, h: cv.height * fine, t: this.t, cheer: Math.min(1, Math.max(0, this.cheer)), air: V.air, hard: V.hard, soft: cine ? .9 : .2, big: cine ? 1.04 : 1.26, net: h && { ...h, k: .8 * Math.exp(-u * 4.5) * Math.cos(u * 15) + .22 } };
+    const kids = this.seen3 = []; for (const p of s.ps) { const id = this.who3[p.t]?.[p.i]; if (!id || p.gone || !p.m || (cine && o.hide?.has(p.t * 9 + p.i))) continue; const B = this.body[p.t * 9 + p.i] ||= new Body(); kids.push({ id, t: p.t, i: p.i, q: B.step(p, dt), yaw: p.yaw ?? B.yaw, x: p.x, y: p.y || 0, z: p.z }); }
+    if (!b.net) this.hit = null; else this.hit ||= { t: this.t, x: b.x, y: Math.max(.3, b.y), z: b.z }; const h = this.hit, u = h ? this.t - h.t : 0, fine = this.fine * (this.tier ? .62 : 1), sc = { w: cv.width * fine, h: cv.height * fine, t: this.t, cheer: V.id === 'grass' ? Math.min(1, Math.max(0, this.cheer)) : 0, air: V.air, hard: V.hard, soft: cine ? .9 : .2, big: cine ? 1.04 : 1.26, net: h && { ...h, k: .8 * Math.exp(-u * 4.5) * Math.cos(u * 15) + .22 } };
     const put = () => x.drawImage(F.pic, 0, 0, cv.width, cv.height), full = () => { x.setTransform(1, 0, 0, 1, 0, 0); x.imageSmoothingQuality = 'high'; }, two = () => x.setTransform(this.k, 0, 0, this.k, 0, 0); full();
     if (this.paint < 1) {   // the picture is still a pencil sketch, and the colours run into it
       S.shoot(this.pano, kids, b, cam, sc); put(); x.save(); x.globalCompositeOperation = 'saturation'; x.fillStyle = '#888'; x.fillRect(0, 0, cv.width, cv.height); x.globalCompositeOperation = 'source-over'; x.globalAlpha = .58; x.fillStyle = V.hard ? '#cfc9c4' : '#f7f1e3'; x.fillRect(0, 0, cv.width, cv.height); x.restore(); two(); this.wash(() => { x.save(); full(); put(); x.restore(); });

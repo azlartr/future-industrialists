@@ -38,9 +38,9 @@ const PLAY = [{ v: 1, k: 1, w: 1 }, { v: .97, k: 1.02, w: 1.14 }, { v: 1.05, k: 
 /* metres covered by two steps: the faster he runs, the longer they are, so the legs never race */
 export const stride = v => Math.min(2.5, Math.max(.7, .42 + .365 * v));
 export class Sim {
-  constructor({ user = 0, level = 1, half = 90, turf = 'grass' } = {}) {
+  constructor({ user = 0, level = 1, half = 90, turf = 'grass', tie = false } = {}) {   // tie: a league match may end level, all others go to the shoot-out
     this.turf = TURF[turf] || TURF.grass; this.sway = 0;
-    this.user = user; this.half = half; this.period = 1; this.clock = 0; this.time = 0; this.so = null; this.winner = -1; this.level = level; this.pace = user < 0 ? 1 : LEVELS[level].pace;
+    this.user = user; this.tie = tie; this.half = half; this.period = 1; this.clock = 0; this.time = 0; this.so = null; this.winner = -1; this.level = level; this.pace = user < 0 ? 1 : LEVELS[level].pace;
     this.teams = [0, 1].map(t => ({ t, dir: t ? -1 : 1, score: 0, ink: 0, lv: t === user ? MATES[level] : LEVELS[level], st: { fouls: 0, cards: 0, shots: 0, on: 0, pass: 0, ok: 0, tackles: 0, saves: 0, poss: 0 },
       ps: HOME.map((h, i) => ({ t, i, tr: PLAY[i], x: 0, y: 0, z: 0, vx: 0, vz: 0, wx: 0, wz: 0, wv: 0, face: t ? -1 : 1, ph: rnd(1), act: null, cool: 0, stam: 1, think: rnd(.3), tx: 0, tz: 0, tt: 0, goals: 0, fouls: 0, yc: 0, off: false, runT: 0 })) }));
     this.all = this.teams.flatMap(T => T.ps); this.ev = []; this.goals = [];
@@ -91,7 +91,7 @@ export class Sim {
   clear() { const i = this.in; i.a = i.c = i.v = i.f = i.bd = i.bu = false; }
   endHalf() {
     const [A, B] = this.teams; this.charge = -1; this.emit('whistle', { n: this.period === 1 ? 2 : 3 });
-    if (this.period === 1) { this.phase = 'wait'; this.emit('half'); } else if (A.score === B.score) { this.phase = 'wait'; this.emit('shootout'); } else { this.winner = A.score > B.score ? 0 : 1; this.phase = 'end'; this.emit('end'); }
+    if (this.period === 1) { this.phase = 'wait'; this.emit('half'); } else if (A.score === B.score && !this.tie) { this.phase = 'wait'; this.emit('shootout'); } else { this.winner = A.score === B.score ? -1 : A.score > B.score ? 0 : 1; this.phase = 'end'; this.emit('end'); }
   }
   nextHalf() { this.period++; if (this.period > 2) return this.startSO(); this.clock = 0; for (const T of this.teams) T.dir *= -1; for (const p of this.all) p.stam = 1; this.first = 1 - this.first; this.kickoff(this.first); this.start(); }
 

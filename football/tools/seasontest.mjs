@@ -1,0 +1,11 @@
+// plays thousands of leagues and cups without a screen
+import { start, mine, played, table, scorers, winner, good } from '../js/season.js';
+let bad = 0; const no = (c, m) => { if (!c) { bad++; if (bad < 8) console.log('FAIL', m); } }, N = 3000; let first = 0, cups = 0;
+for (let k = 0; k < N; k++) {
+  const me = k % 8, near = [0, 1, 2].filter(t => t !== me);
+  const L = start('league', me, 8, near); no(L.rounds.length === 7, 'seven rounds'); const met = new Set(), pairs = new Set(); for (const r of L.rounds) { no(r.length === 4 && new Set(r.flatMap(g => [g.a, g.b])).size === 8, 'everybody once a round'); for (const g of r) pairs.add([g.a, g.b].sort().join()); } no(pairs.size === 28, 'every pair once');
+  no(near.includes(mine(L).a === me ? mine(L).b : mine(L).a), 'near one first'); let n = 0; while (!L.over && n++ < 20) { const g = mine(L); met.add(g.a === me ? g.b : g.a); const us = Math.floor(Math.random() * 5), them = Math.floor(Math.random() * 3); played(L, { us, them, gus: Array(us).fill(4), gthem: Array(them).fill(3) }); no(good(JSON.parse(JSON.stringify(L)), 8), 'can be stored'); }
+  no(met.size === 7 && n === 7, 'met all'); const T = table(L); no(T.every(q => q.n === 7 && q.w + q.d + q.l === 7 && q.p === q.w * 3 + q.d), 'points'); no(T.reduce((a, q) => a + q.f - q.g, 0) === 0, 'goal difference'); no(L.best === T[0].t, 'champion'); if (L.best === me) first++; const S = scorers(L); no(S.length && S.every((q, i) => !i || S[i - 1].c >= q.c), 'scorers in order');
+  const C = start('cup', me, 8, near); let m = 0; while (!C.over && m++ < 9) { const w = Math.random() < .7; if (Math.random() < .3) played(C, { us: 1, them: 1, gus: [4], gthem: [2], pens: w ? [3, 2] : [1, 2] }); else played(C, { us: w ? 2 : 0, them: 1, gus: w ? [4, 4] : [], gthem: [1] }); no(good(JSON.parse(JSON.stringify(C)), 8), 'cup can be stored'); if (!w) no(C.over && C.best !== me, 'out is out'); } no(C.rounds.length === 3 && C.rounds.map(r => r.length).join() === '4,2,1', 'bracket'); no(C.rounds.flat().every(g => winner(g) >= 0), 'every tie has a winner'); no(m <= 3 && C.best >= 0, 'cup ends'); if (C.best === me) cups++;
+}
+console.log(bad ? 'FAIL ' + bad : 'all fine', 'leagues won', (first / N * 100).toFixed(0) + '%', 'cups won', (cups / N * 100).toFixed(0) + '%');

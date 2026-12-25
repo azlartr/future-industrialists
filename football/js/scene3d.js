@@ -2,7 +2,8 @@
    painted stadium laid flat again, the stands are its upper edge set up all round, goals and ball are built. Lengths in metres:
    x along the pitch from the centre spot, y up, z from the near touchline to the far one. WebGL looks along -z, so z turns its sign. */
 import { P, U } from './sim.js'; import { bones, mul } from './fig3d.js';
-const L = P.L * U, D = P.D * U, G0 = P.G0 * U, G1 = P.G1 * U, BR = P.R * U, GH = 2.2, SIZE = 1.24 * 1.17 * U / 2, SUN = [.62, 1, .3], SX = 4.7, SZ = 1.9, SN = 3.2;   // SX, SZ, SN: how far the stands are from the goal line and the two touchlines
+const L = P.L * U, D = P.D * U, G0 = P.G0 * U, G1 = P.G1 * U, BR = P.R * U, GH = 2.2, SUN = [.62, 1, .3], SX = 4.7, SZ = 1.9, SN = 3.2;   // SX, SZ, SN: how far the stands are from the goal line and the two touchlines
+export const SIZE = 1.24 * 1.17 * U / 2;
 const N3 = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, X3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const mul4 = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
 const turn = a => { const c = Math.cos(a * Math.PI / 180), s = Math.sin(a * Math.PI / 180); return [c, 0, -s, 0, 1, 0, s, 0, c]; };
@@ -27,7 +28,7 @@ void main(){ vec2 g=vec2(W.x,-W.z), q=vec2(abs(g.x),g.y), a=vec2(min(q.y<-.2?-.4
   c*=mix(vec3(1.),vec3(.40,.47,.56),k*.86); o=vec4(c,1.); }`;
 /* the stands: the upper edge of the painting set upright, a little out of focus, and it jumps when there is something to jump for */
 const WALL = HEAD + `in vec3 W, C; uniform sampler2D pano; uniform float t, cheer, soft; uniform vec3 air, air2; out vec4 o; ${NOISE}
-void main(){ float K=46., u=abs(C.x)*K; u=u>1752.?3504.-u:u; float y=303.-W.y*K; float i=floor(u/26.); if(y<282.&&y>40.) y+=cheer*9.*max(0.,sin(t*9.+i*1.7)); vec2 uv=vec2((64.+u)/1824.,max(y,3.)/1252.); vec3 c=texture(pano,uv,soft).rgb;
+void main(){ float K=46., u=abs(C.x)*K; u=u>1752.?3504.-u:u; float y=303.-W.y*K; y+=cheer*9.*(.5+.5*sin(t*8.+u*.045))*smoothstep(290.,262.,y)*smoothstep(30.,60.,y); vec2 uv=vec2((64.+u)/1824.,max(y,3.)/1252.); vec3 c=texture(pano,uv,soft).rgb;
   float e=ns(vec2(C.x*2.1,W.y*3.))*.6+ns(vec2(C.x*7.,W.y*8.))*.4; vec3 sky=mix(air,air2,smoothstep(6.,17.,W.y)); sky*=.97+.06*ns(vec2(C.x*.5,W.y*.9)); c=mix(c,sky,smoothstep(16.,2.,y+(e-.5)*22.)); c=mix(vec3(dot(c,vec3(.3,.55,.15))),c,.86)*.95; c*=mix(1.,.62,smoothstep(1.1,0.,W.y)*.7); o=vec4(c,1.); }`;
 const SOLID = HEAD + `in vec3 N, C; uniform vec3 sun; uniform float flat_; out vec4 o; void main(){ if(flat_>0.){ o=vec4(1.); return; } vec3 n=normalize(N); if(!gl_FrontFacing&&C.z<.2) n=-n; float d=dot(n,sun)*.5+.5; o=vec4(C*mix(vec3(.55,.57,.68),vec3(1.05,1.02,.96),d),1.); }`;
 const NET = HEAD + `in vec3 C; out vec4 o; void main(){ vec2 q=C.xy, a=fwidth(q), g=abs(fract(q/.14)-.5)*.14; g=.07-g; vec2 l=(1.-smoothstep(vec2(.0022),vec2(.0022)+a,g))*min(vec2(1.),vec2(.03)/a+.25); float k=max(l.x,l.y); k=mix(k,.26,smoothstep(.05,.12,max(a.x,a.y))); o=vec4(.98,.97,.93,k*.78); o.rgb*=o.a; }`;

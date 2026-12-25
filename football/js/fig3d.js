@@ -32,6 +32,8 @@ export function bones(fig, q) {
   const up = q.y - low, M = new Float32Array(n.length * 16); for (let i = 0; i < n.length; i++) { const w = W[i], v = app(w, J[i]), o = i * 16; M.set([w[0], w[1], w[2], 0, w[3], w[4], w[5], 0, w[6], w[7], w[8], 0, pos[i][0] - v[0], pos[i][1] - v[1] + up, pos[i][2] - v[2], 1], o); }
   return M;
 }
+/* where a hand is (sim units, unturned by the camera): k is a child as the scene gets it */
+export function handOf(fig, k, size, U, n = 'handL') { const i = fig.names.indexOf(n), M = bones(fig, k.q), J = fig.joints[i], o = i * 16, p = [0, 1, 2].map(r => (M[o + r] * J[0] + M[o + 4 + r] * J[1] + M[o + 8 + r] * J[2] + M[o + 12 + r]) * size), c = Math.cos(k.yaw * Math.PI / 180), s = Math.sin(k.yaw * Math.PI / 180); return [k.x + (c * p[0] + s * p[2]) / U, k.z - (c * p[2] - s * p[0]) / U, k.y + p[1] / U]; }
 const LAMP = [.4659, .6709, .5777];   // where the light comes from in the match picture: right, above, in front
 /* the same skin with fewer corners, for a child seen from the stands and for a shadow: corners that share a small cube (and a spot of the picture) become one */
 function coarse(ix, q, n, k, uv) {

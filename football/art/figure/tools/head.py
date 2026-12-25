@@ -72,10 +72,19 @@ if cfg.get('scarf'):   # only what the picture shows inside the face is skin; al
     fc=(inp&ov&(V[:,2]>zc-.02)&(nr[:,2]>-.25)).astype(float); W2=sp.coo_matrix((np.ones(len(A.row)),(A.row,A.col)),A.shape).tocsr(); W2=sp.diags(1/np.maximum(np.asarray(W2.sum(1)).ravel(),1))@W2
     for i in range(5): fc=.4*fc+.6*(W2@fc)
     fc=np.clip((fc-.5)*3+.5,0,1); pr[:]=0; pr[:,0]=fc; pr[:,1]=1-fc; own=pr.argmax(1)
+# ---- specks: a few points of one colour in the middle of another are a mistake of the picture
+import scipy.sparse.csgraph as cg
+for c_ in range(nc):
+    m_=own==c_; n_=m_.sum()
+    if not n_ or c_==2: continue
+    Am=(A.tocsr()>0)[m_][:,m_]; nl_,lb_=cg.connected_components(Am); sz_=np.bincount(lb_); lim_=1e9 if c_>2 and n_<40 else cfg.get('speck',45) if c_<2 else 14
+    j=np.zeros(len(V),bool); j[np.where(m_)[0]]=(sz_[lb_]<min(lim_,sz_.max() if lim_<1e9 else 1e9)); j&=~(vis&(c_<2))|(c_>2)
+    if j.any():
+        nb_=(A.tocsr()>0).astype(float)[j]; vote=np.stack([np.asarray(nb_@((own==q)&~j).astype(float)).ravel() for q in range(nc)],1); vote[:,2]=0; pr[j]=0; g_=(V[~j&(own!=2)&(own<2)]); k_=np.where(~j&(own<2))[0]; from scipy.spatial import cKDTree as KT_; near_=own[k_[KT_(V[k_]).query(V[j])[1]]]; pr[np.where(j)[0],near_]=1; own=pr.argmax(1); print('specks of',c_,int(j.sum()))
 # ---- cut: the shirt goes, the neck ends just inside the collar of the body
 if cfg.get('trim'): own=np.where((own!=0)&(xy[:,1]>cfg['trim']),2,own)
 low=xy[:,1]>cut; gone=low&(np.isin(own,(0,2))|bool(cfg.get('cutall'))) | (own==2); f=F[~gone[F].all(1)]; el=np.linalg.norm(V[f]-V[np.roll(f,1,1)],axis=2).max(1); f=f[~((el>.11)&(xy[f][:,:,1].max(1)>cut-4))]; f=f[~(gone[f].any(1)&(own[f]==1).any(1))]
-import scipy.sparse.csgraph as cg; nlab,lb=cg.connected_components(adj(f,len(V))); ct=np.bincount(lb[f[:,0]],minlength=nlab); f=f[ct[lb[f[:,0]]]>len(f)*.006]; use,i=np.unique(f,return_inverse=True); f=i.reshape(-1,3); print('faces',len(f))
+import scipy.sparse.csgraph as cg; nlab,lb=cg.connected_components(adj(f,len(V))); ct=np.bincount(lb[f[:,0]],minlength=nlab); f=f[ct[lb[f[:,0]]]>len(f)*cfg.get('bits',.006)]; use,i=np.unique(f,return_inverse=True); f=i.reshape(-1,3); print('faces',len(f))
 if cfg.get('lock'):   # one lock of another colour: the strand along this line [height, side], as wide as given and no deeper than the hair in front
     L_=np.array(cfg['lock'],float); j=(np.abs(xy[:,0]-mid-np.interp(xy[:,1],L_[:,0],L_[:,1]))<cfg.get('lockw',13))&(xy[:,1]>L_[0,0])&(xy[:,1]<L_[-1,0]+9)&(V[:,2]>cfg.get('lockz',.345)); g=(pr[:,3]>0)&~j; pr[g,3]=0; e_=g&(pr.sum(1)<.05); pr[e_,1]=1; pr[j]=0; pr[j,3]=1; own=pr.argmax(1); print('lock',j.sum(),'cleared',g.sum())
 # ---- the mouth: ledges and hollows there would tear the painted smile, so one smooth sheet is laid over it
@@ -153,7 +162,7 @@ def colour(P,no):
     hc=hexc(cfg.get('hairfill',cfg['hair'])); lr=lumi(raw)[:,None]; hp=raw*np.minimum(1,lumi(hc)*cfg.get('shine',1.6)/np.maximum(lr,1))*.45+.55*hc*np.clip(lr/np.maximum(lumi(hc),1),.55,1.5); isf=(q[:,0]+q[:,2])[:,None]; isx=q[:,3:].sum(1)[:,None]; fr=pic*isf+raw*isx+hp*(1-isf-isx).clip(0,1); side=np.abs(xy_[:,0]-mid)/hw; see=see*np.where((q[:,0]>.5)&(side>.95),.35,1)*np.where(xy_[:,1]>chin+u*.12,.0,1)
     if cfg.get('specs') or cfg.get('lock'): see=see*(q[:,3]<.5)
     k_=see[:,None]; out=fr*k_+fill*(1-k_)
-    if cfg.get('specs'): h_=spec_at(O,xy_); out[h_]=(extra[0]*shade)[h_]
+    if cfg.get('specs'): h_=spec_at(O,xy_)&(cKDTree(V[own==3]).query(O,workers=4)[0]<.04); out[h_]=(extra[0]*shade)[h_]
     if HOOD: h_=HOOD[1].query(P,workers=4)[0]<HOOD[0].query(P,workers=4)[0]; out[h_]=hexc(cfg['hair'])
     return out
 pack(Pn[use],n3[use],f,colour,'/home/user/art/g3/img/fig/heads/'+id_,TX=1536,size=768,extra=dict(skin=[round(float(v),1) for v in med]))
