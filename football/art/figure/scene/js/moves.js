@@ -52,18 +52,32 @@ const DIVE = (s, u) => P3({ pitch: 6, lean: 4, thL: s > 0 ? 40 : 6, knL: s > 0 ?
 const THROW = P3({ lean: -10, thL: 14, knL: 16, ftL: 2, thR: -14, knR: 16, ftR: -16, arL: 168, elL: 50, ouL: 14, arR: 168, elR: 50, ouR: 14, nod: -4 });
 const HOLD = t => P3({ lean: 5, thL: 8, knL: 14, ftL: 6, thR: -2, knR: 8, ftR: 6, arL: 30, elL: 82, ouL: 2, arR: 30, elR: 82, ouR: 2, look: Math.sin(t) * 12 });
 const READY = t => { const b = Math.sin(t * 5); return P3({ lean: 20, thL: 38 + b * 2, knL: 58 + b * 4, ftL: 20 + b * 2, thR: 38 + b * 2, knR: 58 + b * 4, ftR: 20 + b * 2, abL: 16, abR: 16, arL: 34, elL: 46, ouL: 36, arR: 34, elR: 46, ouR: 36, nod: -14 }); };
+/* up for a header: down, up with the chest back, the head goes through the ball, down again */
+const DIP = P3({ lean: 14, thL: 34, knL: 62, ftL: 26, thR: 26, knR: 60, ftR: 30, arL: -34, elL: 40, ouL: 24, arR: -34, elR: 40, ouR: 24, nod: -8 });
+const ARCH = P3({ lean: -20, thL: -8, knL: 58, ftL: -34, thR: -18, knR: 70, ftR: -36, arL: 62, elL: 58, ouL: 44, arR: 62, elR: 58, ouR: 44, nod: -26, y: .12 });
+const NOD = P3({ lean: 20, thL: 30, knL: 34, ftL: -26, thR: 24, knR: 30, ftR: -28, arL: -30, elL: 52, ouL: 40, arR: -30, elR: 52, ouR: 40, nod: 15, y: .1 });
+const HEAD = (t, at) => line([[0, DIP], [at * .7, ARCH], [at + .03, NOD], [.34, NOD], [.5, LAND]], t);
+/* feints: one foot goes round the ball while the shoulders lie, or the sole pulls the ball back */
+const OVER = P3({ lean: 15, roll: -17, tilt: -7, twist: 16, hip: -10, thR: 46, knR: 40, ftR: 4, abR: 34, thL: 8, knL: 34, ftL: 18, abL: 6, arL: 34, elL: 56, ouL: 34, arR: -30, elR: 60, ouR: 40, nod: -4 });
+const PLANT = P3({ lean: 18, roll: 18, tilt: 8, twist: -18, hip: 8, thR: 20, knR: 44, ftR: 20, abR: 26, thL: -10, knL: 40, ftL: 6, abL: 2, arL: -26, elL: 60, ouL: 34, arR: 40, elR: 54, ouR: 36, nod: -6 });
+const SOLE = P3({ lean: -4, thR: 58, knR: 62, ftR: 14, thL: -4, knL: 22, ftL: 14, arL: 30, elL: 44, ouL: 40, arR: -18, elR: 44, ouR: 40, nod: 18 });
+const DRAG = P3({ lean: 14, thR: 6, knR: 74, ftR: -10, thL: 12, knL: 34, ftL: 14, arL: -12, elL: 50, ouL: 38, arR: 28, elR: 50, ouR: 38, nod: 14 });
+function TRICK(a, ph, v) {
+  const u = Math.min(1, a.t / a.d), w = Math.sin(Math.min(1, u * 1.15) * Math.PI), r = run(ph, Math.max(1.5, v)); if (a.n === 'step') return blend(r, line([[0, OVER], [.14, OVER], [.26, PLANT], [.38, PLANT]], a.t), Math.min(1, w * 1.5) * .9); if (a.n === 'stop') return blend(r, line([[0, SOLE], [.1, SOLE], [.26, DRAG]], a.t), Math.min(1, w * 1.8));
+  const q = run(ph, Math.max(2.2, v)); q.lean += 9 * w; q.ouL += 30 * w; q.ouR += 30 * w; q.arL += 14 * w; q.tilt += (a.s || 1) * 15 * w; q.roll += (a.s || 1) * 9 * w; q.look -= (a.s || 1) * 24 * (a.n === 'cut' ? 1 - u : w); return q;
+}
 /* the body of one player: remembers which way he is turned and what he did last, so one movement melts into the next */
 export class Body {
   constructor() { this.t = Math.random() * 9; this.yaw = null; this.kind = ''; this.from = null; this.u = 1; }
   step(p, dt) {
     const m = p.m, a = m.a, v = Math.hypot(m.vx, m.vz); this.t += dt; let k = a ? a.k : m.up ? 'up' : m.held ? 'held' : v > .35 ? 'run' : m.gk ? 'ready' : 'idle', q;
-    let want = v > .5 && k !== 'joy' && k !== 'dive' && k !== 'jump' ? Math.atan2(m.vx, -m.vz) * 57.2958 : p.face * 46; if (k === 'joy' || k === 'sad') want = p.face * 24; if (k === 'kick') want = p.face * 82 + clampA(want - p.face * 90, 50) * .5;
-    if (this.yaw === null) this.yaw = want; let d = ((want - this.yaw) % 360 + 540) % 360 - 180; this.yaw += d * (1 - Math.exp(-dt * (k === 'run' ? 15 : 9))); const bank = k === 'run' ? clampA(d * .12, 11) : 0;
+    let want = v > .5 && k !== 'joy' && k !== 'dive' && k !== 'jump' ? Math.atan2(m.vx, -m.vz) * 57.2958 : p.face * 46; if (k === 'joy' || k === 'sad') want = p.face * 24; if (k === 'kick') want = p.face * 82 + clampA(want - p.face * 90, 50) * .5; if (k === 'head') want = p.face * 74; if (k === 'trick' && a.n === 'stop' && a.t < .12) want = this.yaw ?? want;
+    if (this.yaw === null) this.yaw = want; let d = ((want - this.yaw) % 360 + 540) % 360 - 180; this.yaw += d * (1 - Math.exp(-dt * (k === 'trick' ? 20 : k === 'run' ? 15 : 9))); const bank = k === 'run' ? clampA(d * .12, 11) : 0;
     if (k === 'run') { q = run(m.ph, v); q.roll += bank * .6; q.tilt += bank * .5; q.look += clampA(d * .3, 24); if (v < .9) q = blend(IDLE(this.t), q, Math.max(0, (v - .35) / .55)); }
-    else if (k === 'kick') q = KICK(a.t); else if (k === 'joy') { q = JOY((a.t * 1.25 + (p.i || 0) * .21) % 1); q.y = p.y ? .12 : 0; }
+    else if (k === 'kick') q = KICK(a.t); else if (k === 'head') q = HEAD(a.t, a.at || .16); else if (k === 'trick') q = TRICK(a, m.ph, v); else if (k === 'joy') { q = JOY((a.t * 1.25 + (p.i || 0) * .21) % 1); q.y = p.y ? .12 : 0; }
     else if (k === 'slide') { q = a.t < .55 ? SLIDE : IDLE(this.t); k = a.t < .55 ? 'slide' : 'idle'; } else if (k === 'trip') { q = a.t < .62 ? TRIP : SAD(this.t); k = a.t < .62 ? 'trip' : 'sad'; } else if (k === 'sad') q = SAD(this.t);
     else if (k === 'dive') q = DIVE(a.s || 1, a.t); else if (k === 'jump' || k === 'up') q = CHEER; else if (k === 'throw') q = a.t < .24 ? THROW : LAND; else if (k === 'catch' || k === 'held') q = HOLD(this.t); else if (k === 'ready') q = READY(this.t); else if (k === 'off') q = run(m.ph, 2.3); else q = IDLE(this.t);
-    if (k !== this.kind) { this.from = this.last; this.u = this.from ? 0 : 1; this.kind = k; } if (this.u < 1) { this.u = Math.min(1, this.u + dt / (k === 'kick' ? .06 : .13)); q = blend(this.from, q, this.u * this.u * (3 - 2 * this.u)); } return this.last = q;
+    if (k !== this.kind) { this.from = this.last; this.u = this.from ? 0 : 1; this.kind = k; } if (this.u < 1) { this.u = Math.min(1, this.u + dt / (k === 'kick' || k === 'head' ? .06 : k === 'trick' ? .08 : .13)); q = blend(this.from, q, this.u * this.u * (3 - 2 * this.u)); } return this.last = q;
   }
 }
 const clampA = (v, m) => v < -m ? -m : v > m ? m : v;

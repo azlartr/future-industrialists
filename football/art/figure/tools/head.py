@@ -49,6 +49,9 @@ bk=~vis&(V[:,2]<zc-.02)&(nr[:,2]<0); up_=bk&(xy[:,1]<chin-u*cfg.get('nape',.15))
 if ev.sum()>4: ear_&=(V[:,2]>np.percentile(V[ev,2],12)-.075)&(np.abs(xy[:,0]-mid)<np.abs(xy[ev,0]-mid).max()+3)
 up_&=~ear_; seed[up_]=0; seed[up_,1]=.6; seed[ear_]=0; seed[ear_,0]=.6; lo_=bk&(xy[:,1]>chin+u*.05)&(np.abs(xy[:,0]-mid)<hw*.62)&(V[:,2]>zc-.3); 
 if not cfg.get('long'): seed[lo_]=0; seed[lo_,0]=.6
+if cfg.get('cap'):   # a cap worn backwards: above a line that falls from the forehead to the ears it is cloth, whatever is out beyond the head behind is the peak, the rest behind is hair
+    c0,c1,c2=cfg['cap']; tp=xy[:,1]<c1-20; z1,z0_=V[tp,2].max(),V[tp,2].min(); zm=(z1+z0_)/2; rz=(z1-z0_)/2; rx=np.percentile(np.abs(V[tp,0]-(mid-p[0])/p[2]),99.5); ln_=np.interp(V[:,2],[z0_,zm,z1],[c2,c1,c0]); hid=~vis&~ear_; rd=np.hypot((V[:,0]-(mid-p[0])/p[2])/rx,(V[:,2]-zm)/rz)
+    pk_=(rd>cfg.get('peak',1.1))&(V[:,2]<zm)&(xy[:,1]>ln_-30)&(xy[:,1]<c2+90); c_=hid&~pk_&(xy[:,1]<ln_-7); h_=hid&~pk_&(xy[:,1]>ln_+7)&(rd>.62)&(V[:,2]<zm+rz*.1)&(xy[:,1]<cut+20); top=pk_&(nr[:,1]>-.05); hole=((xy[:,0]-mid)/cfg.get('hole',(56,112))[0])**2+((xy[:,1]-cfg.get('hole',(56,112))[1])/42)**2<1; hole&=xy[:,1]<cfg.get('hole',(56,112))[1]; v_=vis&(xy[:,1]<ln_-6); c_|=v_&~hole; h_|=v_&hole; seed[c_|pk_|h_]=0; seed[c_|top,3]=1; seed[pk_&~top,4]=1; seed[h_,1]=1; print('cap',c_.sum(),'peak',pk_.sum(),'hair',h_.sum())
 from scipy.sparse.linalg import splu; B=seed.sum(1); pr=splu((sp.diags(deg+B*30+1e-5)-Gw).tocsc()).solve(seed*30); pr/=pr.sum(1,keepdims=True)+1e-9; own=pr.argmax(1); print('classes',np.bincount(own,minlength=nc))
 if cfg.get('specs'):   # what stands off the face in front, or off the temples at the side, and is thin: rims, bridge and arms
     Zo=np.where(zb<-5,V[:,2].min(),zb); Zo=nd.grey_opening(Zo,footprint=np.hypot(*np.mgrid[-15:16,-15:16])<=15.5); up=lambda M_,y_,x_:nd.map_coordinates(M_,[y_,x_],order=1,mode='nearest'); band_=(xy[:,1]>eye-u*.30)&(xy[:,1]<eye+u*.42)
