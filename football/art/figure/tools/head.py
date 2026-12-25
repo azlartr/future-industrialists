@@ -36,6 +36,11 @@ if not cfg.get('long'): seed[lo_]=0; seed[lo_,0]=.6
 from scipy.sparse.linalg import splu; B=seed.sum(1); pr=splu((sp.diags(deg+B*30+1e-5)-Gw).tocsc()).solve(seed*30); pr/=pr.sum(1,keepdims=True)+1e-9; own=pr.argmax(1); print('classes',np.bincount(own,minlength=nc))
 if cfg.get('band'):   # a band lies in a plane: found from the part that is seen, carried on round the head, down to the height that the notes give
     q_=vis&(vc==3); B_=V[q_]; c0=np.median(B_,0); nn_=np.linalg.svd(B_-c0,full_matrices=False)[2][2]; ds=np.abs((V-c0)@nn_); h_=np.percentile(ds[q_],85)*1.1; j=(ds<h_)&(xy[:,1]<cfg['band'])&(np.abs(xy[:,0]-mid)<hw*1.3)&~(vis&(vc==0)); j|=q_; pr[j]=0; pr[j,3]=1; k_=~j&(pr.argmax(1)==3); pr[k_,3]=0; pr[k_,1]+=.01; own=pr.argmax(1); print('band',nn_.round(2),round(h_,3),j.sum())
+if cfg.get('scarf'):   # only what the picture shows inside the face is skin; all the rest is cloth
+    qx=xy.round().astype(int); inp=cls[qx[:,1].clip(0,H-1),qx[:,0].clip(0,W-1)]==0; ov=((xy[:,0]-mid)/(hw*1.03))**2+((xy[:,1]-(eye+.1*u))/(u*.93))**2<1
+    fc=(inp&ov&(V[:,2]>zc-.02)&(nr[:,2]>-.25)).astype(float); W2=sp.coo_matrix((np.ones(len(A.row)),(A.row,A.col)),A.shape).tocsr(); W2=sp.diags(1/np.maximum(np.asarray(W2.sum(1)).ravel(),1))@W2
+    for i in range(5): fc=.4*fc+.6*(W2@fc)
+    fc=np.clip((fc-.5)*3+.5,0,1); pr[:]=0; pr[:,0]=fc; pr[:,1]=1-fc; own=pr.argmax(1)
 # ---- cut: the shirt goes, the neck ends just inside the collar of the body
 low=xy[:,1]>cut; gone=low&(np.isin(own,(0,2))|bool(cfg.get('cutall'))) | (own==2); f=F[~gone[F].all(1)]; el=np.linalg.norm(V[f]-V[np.roll(f,1,1)],axis=2).max(1); f=f[~((el>.11)&(xy[f][:,:,1].max(1)>cut-4))]; f=f[~(gone[f].any(1)&(own[f]==1).any(1))]
 import scipy.sparse.csgraph as cg; nlab,lb=cg.connected_components(adj(f,len(V))); ct=np.bincount(lb[f[:,0]],minlength=nlab); f=f[ct[lb[f[:,0]]]>len(f)*.006]; use,i=np.unique(f,return_inverse=True); f=i.reshape(-1,3); print('faces',len(f))
@@ -47,6 +52,26 @@ def place(Q):
 Pn=place(V); t=S(xy[:,1],chin-u*.1,cut); atn=np.abs(V[:,2]-zc)<nh*1.7; nn=(xy[:,1]>cut-14)&(xy[:,1]<cut+4)&np.isin(own,NK[:-1])&atn&(np.abs(xy[:,0]-mid)<hw*.7); wn=np.ptp(np.percentile(Pn[nn,0],[3,97])) if nn.sum()>9 else wb; f_=np.clip(wb*1.0/wn,.6,1.5); print('neck',round(wn,3),'->',round(wb,3)); t=t*np.isin(own,NK)*(np.abs(Pn[:,0])<max(wn,wb))*atn; fl_=S(Pn[:,1],CHIN*.35+CUT*.65,CUT-.01)*np.isin(own,NK)*(np.abs(Pn[:,0])<max(wn,wb))*atn*cfg.get('flare',.12); Pn[:,0]*=1+(f_-1)*t+fl_; Pn[:,2]=zb0+(Pn[:,2]-zb0)*(1+(f_-1)*t+fl_*1.05); Pn[:,1]-=fl_*.03; rr=np.hypot(Pn[:,0]-.013,Pn[:,2]-.008); lim=.098+S(Pn[:,1],1.462,1.50)*.3; k_=np.isin(own,NK)&atn&(rr>lim); f1=np.where(k_,lim/np.maximum(rr,1e-6),1); Pn[:,0]=.013+(Pn[:,0]-.013)*f1; Pn[:,2]=.008+(Pn[:,2]-.008)*f1   # the foot of the neck spreads under the collar
 n3=np.asarray(trimesh.Trimesh(Pn,F,process=False).vertex_normals).copy(); same=adj(F,len(V)).tocoo(); ok=own[same.row]==own[same.col]; G=sp.coo_matrix((np.ones(ok.sum()),(same.row[ok],same.col[ok])),same.shape).tocsr(); kv=np.where(own==0,.7,cfg.get('smooth',.12))[:,None]
 for i in range(6): m_=G@n3; m_/=np.linalg.norm(m_,axis=1,keepdims=True)+1e-9; n3=n3*(1-kv)+m_*kv; n3/=np.linalg.norm(n3,axis=1,keepdims=True)+1e-9
+HOOD=None
+if cfg.get('scarf'):   # the scarf is made anew as one smooth hood just under the cloth of the front: over the head, round the back, in soft folds down into the collar
+    cl=own==1; sk_=own==0; dirs=lambda t,q:np.stack([np.sin(t)*np.cos(q),np.sin(q),np.cos(t)*np.cos(q)],-1); hy=EYE+.03; hc_=np.array([np.median(Pn[sk_,0]),hy,(np.percentile(Pn[sk_,2],50)+np.percentile(Pn[cl&(Pn[:,1]>EYE+.05),2],5))/2]); D_=Pn-hc_; rs=np.linalg.norm(D_,axis=1); U_=D_/np.maximum(rs,1e-6)[:,None]; th_=np.arctan2(D_[:,0],D_[:,2])
+    gt,gp=np.meshgrid(np.linspace(-np.pi,np.pi,48,endpoint=False),np.linspace(-.35,1.55,16),indexing='ij'); GD=dirs(gt,gp).reshape(-1,3); cv_=np.where(cl&(Pn[:,1]>hy-.09))[0]; Rg=np.array([np.percentile(rs[cv_[z_]],45) if len(z_)>3 else np.nan for z_ in cKDTree(U_[cv_]).query_ball_point(GD,.2)]); gd_=~np.isnan(Rg); T2=cKDTree(GD[gd_])
+    def RS(d_): dq,iq=T2.query(d_,k=16); wq=np.exp(-(dq/.2)**2)+1e-9; return (Rg[gd_][iq]*wq).sum(1)/wq.sum(1)
+    sv_=np.where(sk_&(xy[:,1]<chin+u*.02))[0]; T3=cKDTree(U_[sv_])
+    def under(P):   # keep a point of the hood inside the face
+        d_=P-hc_; r_=np.linalg.norm(d_,axis=1); d_=d_/r_[:,None]; dq,iq=T3.query(d_,k=5); on=dq[:,2]<.10; lim=rs[sv_][iq].min(1)-.014; return hc_+d_*np.where(on,np.minimum(r_,lim),r_)[:,None]
+    nt=80; th=np.linspace(-np.pi,np.pi,nt,endpoint=False); at=np.abs(th); P2=[]; na=14; nb=20
+    for q_ in np.linspace(1.5,0,na): d_=dirs(th,np.full(nt,q_)); P2.append(under(hc_+d_*(RS(d_)*(1-.016*(1-S(at,1.3,1.6))))[:,None]))
+    R0=RS(dirs(th,np.zeros(nt)))*(1-.016*(1-S(at,1.3,1.6))); y1=CUT-.035; nb_=np.array([.013,.008])
+    for v_ in np.linspace(0,1,nb)[1:]:
+        q_=S(v_,.12,.96); e_=np.sin(np.pi*S(v_,.3,1)); fo=1+(.022*np.sin(th*7+1.1+v_*1.5)+.012*np.sin(th*12+v_*3))*e_; r_=(R0*(1-q_)+q_*.112)*fo; c_=hc_[[0,2]]*(1-q_)+q_*nb_; p_=np.stack([c_[0]+np.sin(th)*r_,np.full(nt,hy+(y1-hy)*v_),c_[1]+np.cos(th)*r_],1); P2.append(under(p_) if hy+(y1-hy)*v_>CHIN-.012 else p_)
+    P2=np.concatenate(P2); i_,j_=np.mgrid[:na+nb-2,:nt]; a_,b_,c_,d_=[x.ravel() for x in(i_*nt+j_,i_*nt+(j_+1)%nt,(i_+1)*nt+j_,(i_+1)*nt+(j_+1)%nt)]; q2=np.concatenate([np.stack([a_,c_,b_],1),np.stack([b_,c_,d_],1)]); q2=np.concatenate([q2,[[j,(j+1)%nt,len(P2)] for j in range(nt)]]); P2=np.concatenate([P2,[hc_+[0,RS(np.array([[0,1.,0]]))[0]*.985,0]]])
+    if np.einsum('ij,ij->i',np.cross(P2[q2[:,1]]-P2[q2[:,0]],P2[q2[:,2]]-P2[q2[:,0]]),P2[q2].mean(1)-hc_).mean()<0: q2=q2[:,::-1]
+    N2=np.asarray(trimesh.Trimesh(P2,q2,process=False).vertex_normals).copy()
+    mix=np.where(cl,S(np.abs(th_),.85,1.35)*.97,0); Pn=hc_+D_*(1+mix*(RS(U_)*1.002/np.maximum(rs,1e-6)-1))[:,None]; n3=n3*(1-mix)[:,None]+U_*mix[:,None]; n3/=np.linalg.norm(n3,axis=1,keepdims=True)+1e-9
+    kill=cl&((np.abs(th_)>1.5)|(Pn[:,1]<hy-.02)&((np.abs(th_)>1.25)|(Pn[:,1]<CHIN+.01)))|(~cl&((Pn[:,1]<CHIN-.03)|(np.abs(th_)>1.22))); f=use[f]; f=f[~kill[f].any(1)]; nl_,lb_=cg.connected_components(adj(f,len(Pn))); ct_=np.bincount(lb_[f[:,0]],minlength=nl_); f=f[ct_[lb_[f[:,0]]]>len(f)*.02]; f0_=f.copy()
+    n0_=len(Pn); f=np.concatenate([f,q2+n0_]); Pn=np.concatenate([Pn,P2]); n3=np.concatenate([n3,N2]); use,i=np.unique(f,return_inverse=True); f=i.reshape(-1,3)
+    smp_=lambda P,F_:trimesh.sample.sample_surface(trimesh.Trimesh(P,F_,process=False),160000,seed=1)[0]; HOOD=(cKDTree(smp_(Pn,f0_)),cKDTree(smp_(P2,q2))); print('hood',len(q2))
 # ---- colour
 A0=adj(F0,len(V0)); dg=np.maximum(np.asarray(A0.sum(1)).ravel(),1); Hc=V0.copy()
 for i in range(6): Hc=Hc*.3+.7*(sp.diags(1/dg)@A0@Hc)
@@ -55,11 +80,13 @@ okk=(cls==0)&M&(IN>3)&(np.abs(lumi(a)-med.mean())<60)&(Y<chin+u*.1); wt=nd.gauss
 inside=nd.distance_transform_edt(~(IN>2.5),return_indices=True)[1]; al=al[inside[0],inside[1]]
 feat=((ax_<hw*cfg.get('eyes',.88))&(Y>eye-u*.24)&(Y<eye+u*.2))|((ax_<hw*.78)&(Y>eye-u*cfg.get('brow',.95)*.62)&(Y<=eye-u*.24))|((ax_<hw*.6)&(Y>mouth-u*.34)&(Y<mouth+u*.2))   # brows, eyes, nose, mouth: only here may the face be dark or white
 odd=(np.abs(lumi(al)-med.mean())>med.mean()*.27)|(al[...,0]-al[...,2]<(med[0]-med[2])*.62); odd=nd.binary_dilation(odd&~feat,iterations=3)&~feat; g_=~odd&(cls==0)&(Y<cut); ix_=nd.distance_transform_edt(~g_,return_indices=True)[1]; f2=al[ix_[0],ix_[1]]; f2=np.stack([nd.gaussian_filter(f2[...,i],4) for i in range(3)],-1); al=np.where((odd|(~feat&(cls!=0)))[...,None],f2,al)
-inv=dict(P=Pn,T=cKDTree(Pn))
+inv=dict(P=Pn,T=cKDTree(Pn[:len(V)]))
 def colour(P,no):
     d_,j=inv['T'].query(P,k=4,workers=4); w_=1/(d_+1e-5); w_/=w_.sum(1,keepdims=True); O=(V[j]*w_[...,None]).sum(1); q=(pr[j]*w_[...,None]).sum(1); q=q**4; q/=q.sum(1,keepdims=True); xy_=to(O); nz=(nr[j]*w_[...,None]).sum(1)[:,2]; smp=lambda im_:np.stack([nd.map_coordinates(im_[...,i],[xy_[:,1],xy_[:,0]],order=1,mode='nearest') for i in range(3)],1)
-    pic=smp(al); raw=smp(a); see=zat(xy_,O[:,2])*S(nz,.22,.6); c_=cav[TH.query(O,workers=4)[1]].clip(-1.6,1.6); shade=np.clip(1+c_*.24,.5,1.4)[:,None]
+    pic=smp(al); raw=smp(a); see=zat(xy_,O[:,2])*S(nz,.22,.6); c_=cav[TH.query(O,workers=4)[1]].clip(-1.6,1.6); shade=np.clip(1+c_*(.24 if HOOD is None else .07),.5,1.4)[:,None]
     fl=[med*np.array([.985,.96,.95])]+[hexc(cfg.get('hairfill',cfg['hair']))*shade]+[np.tile(med,(1,1))*np.ones((len(P),1))]+[e*shade for e in extra]; fill=sum(q[:,i:i+1]*(x if x.ndim>1 else np.tile(x,(len(P),1))) for i,x in enumerate(fl))
     hc=hexc(cfg.get('hairfill',cfg['hair'])); lr=lumi(raw)[:,None]; hp=raw*np.minimum(1,lumi(hc)*cfg.get('shine',1.6)/np.maximum(lr,1))*.45+.55*hc*np.clip(lr/np.maximum(lumi(hc),1),.55,1.5); isf=(q[:,0]+q[:,2])[:,None]; isx=q[:,3:].sum(1)[:,None]; fr=pic*isf+raw*isx+hp*(1-isf-isx).clip(0,1); side=np.abs(xy_[:,0]-mid)/hw; see=see*np.where((q[:,0]>.5)&(side>.95),.35,1)*np.where(xy_[:,1]>chin+u*.12,.0,1)
-    k_=see[:,None]; out=fr*k_+fill*(1-k_); return out
+    k_=see[:,None]; out=fr*k_+fill*(1-k_)
+    if HOOD: h_=HOOD[1].query(P,workers=4)[0]<HOOD[0].query(P,workers=4)[0]; out[h_]=hexc(cfg['hair'])
+    return out
 pack(Pn[use],n3[use],f,colour,'/home/user/art/g3/img/fig/heads/'+id_,TX=1536,size=768,extra=dict(skin=[round(float(v),1) for v in med]))

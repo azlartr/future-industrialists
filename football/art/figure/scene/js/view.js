@@ -5,7 +5,7 @@ import { P, U } from './sim.js';
 import { blob, grain, canvas, seeded } from './art.js';
 import { Body } from './moves.js';
 /* UP: how much of the stands is painted above the grass. HART, WIDE: the size of the picture. HALF: from the centre line to its edge */
-const SUN = [-.62, -.3], UP = 300, HZ = -3753 + UP, HC = 65.3, F = 6969, SN = 71, X0 = 64, WIDE = 1824, HALF = WIDE - X0, HART = 952 + UP, KID = 1.46, TALL = 1.24, { L, D, G0, G1, GH } = P;
+const SUN = [-.62, -.3], UP = 300, HZ = -3753 + UP, HC = 65.3, F = 6969, SN = 71, X0 = 64, WIDE = 1824, HALF = WIDE - X0, HART = 952 + UP, KID = 1.46, TALL = 1.24, LIVE = TALL * 1.17, { L, D, G0, G1, GH } = P;
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, mix = (a, b, t) => a + (b - a) * t, sm = t => t * t * (3 - 2 * t);
 /* pixels per unit at a depth */
 export const SC = z => U / (1 / SN + z * U / F);
@@ -66,10 +66,10 @@ export class View {
   }
   /* 3D players: every one of them is turned, posed and lit in a cell of its own, then stands in line with everything else */
   three(F, who) { this.f3 = who ? F : null; this.who3 = who; this.body = {}; }
-  figures(s, dt) { const F = this.f3; F.fit(TALL * 1.8 * SC(P.D * .4) * this.zoom * this.k); F.begin(); for (const p of s.ps) { p.cell = p.cast = null; const id = this.who3[p.t]?.[p.i]; if (!id || p.gone || !p.m) continue; const [X] = this.pr(p.x, p.z), w = this.W / 2 / this.zoom + 90; const B = this.body[p.t * 9 + p.i] ||= new Body(); const q = B.step(p, dt); if (Math.abs(X - this.cam) > w) continue; p.cell = F.put(id, q, B.yaw, { down: 17, span: 3.6 }); p.cast = F.low ? null : F.put(id, q, B.yaw, { down: 30, span: 3.6, cast: SUN }); } F.shot(); }
+  figures(s, dt) { const F = this.f3; F.fit(LIVE * 1.8 * SC(P.D * .4) * this.zoom * this.k); F.begin(); for (const p of s.ps) { p.cell = p.cast = null; const id = this.who3[p.t]?.[p.i]; if (!id || p.gone || !p.m) continue; const [X] = this.pr(p.x, p.z), w = this.W / 2 / this.zoom + 90; const B = this.body[p.t * 9 + p.i] ||= new Body(); const q = B.step(p, dt); if (Math.abs(X - this.cam) > w) continue; p.cell = F.put(id, q, B.yaw, { down: 17, span: 3.6 }); p.cast = F.low ? null : F.put(id, q, B.yaw, { down: 30, span: 3.6, cast: SUN }); } F.shot(); }
   /* the sun stands on the right, so everybody's own shape lies on the grass to the left of him */
-  cast(p) { const c = p.cast; if (!c || p.gone) return; const up = p.y || 0, [X, Y, s] = this.pr(p.x + SUN[0] * up, p.z - SUN[1] * up), w = TALL * 1.8 * s; this.x.globalAlpha = .42; this.x.drawImage(this.f3.pic, c[0], c[1], c[2], c[3], X - w / 2, Y - w * .8, w, w); this.x.globalAlpha = 1; }
-  figure(p) { if (p.gone) return; if (this.f3 && p.cell) { const [X, Y, s] = this.pr(p.x, p.z, p.y), w = TALL * 1.8 * s, c = p.cell; if (p.a !== undefined) this.x.globalAlpha = p.a; this.x.drawImage(this.f3.pic, c[0], c[1], c[2], c[3], X - w / 2, Y - w * .8, w, w); this.x.globalAlpha = 1; return; }
+  cast(p) { const c = p.cast; if (!c || p.gone) return; const up = p.y || 0, [X, Y, s] = this.pr(p.x + SUN[0] * up, p.z - SUN[1] * up), w = LIVE * 1.8 * s; this.x.globalAlpha = .42; this.x.drawImage(this.f3.pic, c[0], c[1], c[2], c[3], X - w / 2, Y - w * .8, w, w); this.x.globalAlpha = 1; }
+  figure(p) { if (p.gone) return; if (this.f3 && p.cell) { const [X, Y, s] = this.pr(p.x, p.z, p.y), w = LIVE * 1.8 * s, c = p.cell; if (p.a !== undefined) this.x.globalAlpha = p.a; this.x.drawImage(this.f3.pic, c[0], c[1], c[2], c[3], X - w / 2, Y - w * .8, w, w); this.x.globalAlpha = 1; return; }
     const f = this.dress[p.t][p.c]; let i = f?.[p.f] || f?.idle; if (!i) return; const x = this.x, [X, Y, s] = this.pr(p.x, p.z, p.y), S = KID * s * (p.f === 'joy1' || p.f === 'kjump' ? 1.04 : 1) ; x.save(); x.translate(X, Y); x.scale(p.face * (p.sx || 1), p.sy || 1); if (p.rot) { x.translate(0, -S * .38); x.rotate(p.rot); x.translate(0, S * .38); } if (p.a !== undefined) x.globalAlpha = p.a; x.drawImage(i.c, (i.x - .47) * S, (i.y - .911) * S, i.w * S, i.h * S); x.restore();
   }
   football(b) { const x = this.x, [X, Y, s] = this.pr(b.x, b.z, b.y - P.R), r = P.R * s * 1.12; x.save(); x.translate(X, Y - r); x.fillStyle = '#1d1620'; x.beginPath(); x.arc(0, 0, r + (r * .1 + 1) / Math.max(1, this.zoom / 1.2), 0, 7); x.fill(); x.rotate(b.a % 6.2832); x.drawImage(this.ballImg, -r, -r, 2 * r, 2 * r); x.rotate(-(b.a % 6.2832)); x.globalCompositeOperation = 'multiply'; x.fillStyle = 'rgba(96,92,132,.34)'; x.beginPath(); x.arc(0, 0, r * .97, 0, 7); x.clip(); x.beginPath(); x.rect(-r, -r, 2 * r, 2 * r); x.arc(r * .34, -r * .36, r * .98, 0, 7, true); x.fill('evenodd'); x.restore(); }
@@ -90,7 +90,7 @@ export class View {
   mark1(t) { const k = this.kit[t]; return k.id === 'coconut' ? '#7a5236' : k.c; }
   target(p) { const x = this.x, [X, Y, s] = this.pr(p.x, p.z); x.save(); x.translate(X, Y - 2); x.scale(1, .55); x.rotate(this.t * 1.4); x.setLineDash([.13 * s, .11 * s]); x.lineWidth = .05 * s; x.strokeStyle = 'rgba(255,250,235,.95)'; x.beginPath(); x.arc(0, 0, .46 * s, 0, 7); x.stroke(); x.restore(); }
   pointer(p, s) {
-    const x = this.x, [X, Y, k] = this.pr(p.x, p.z, p.y), g = .82 / this.zoom, y = Y - 1.38 * k - 6 + Math.sin(this.t * 5) * 3, w = this.W / 2 / this.zoom - 40, h = this.H / 2 / this.zoom - 40, dx = X - this.cam, dy = Y - .6 * k - this.cy; x.save();
+    const x = this.x, [X, Y, k] = this.pr(p.x, p.z, p.y), g = .82 / this.zoom, y = Y - (this.f3 ? 1.66 : 1.38) * k - 6 + Math.sin(this.t * 5) * 3, w = this.W / 2 / this.zoom - 40, h = this.H / 2 / this.zoom - 40, dx = X - this.cam, dy = Y - .6 * k - this.cy; x.save();
     if (Math.abs(dx) > w + 26 || Math.abs(dy) > h + 26) { const m = Math.min(w / Math.abs(dx || 1), h / Math.abs(dy || 1)), u = 1 + Math.sin(this.t * 7) * .012; x.translate(this.cam + dx * m * u, this.cy + dy * m * u); x.rotate(Math.atan2(dy, dx)); x.scale(1.5 * g, 1.5 * g); x.lineJoin = 'round'; x.beginPath(); x.moveTo(16, 0); x.lineTo(-10, -17); x.lineTo(-4, 0); x.lineTo(-10, 17); x.closePath(); x.lineWidth = 9; x.strokeStyle = '#2b2226'; x.stroke(); x.fillStyle = this.kit[p.t].c; x.fill(); x.restore(); return; }   // your player is outside the picture: this way
     x.translate(X, y); x.scale(g, g);
     if (s.charge >= 0) {   // the brush presses harder the longer you hold

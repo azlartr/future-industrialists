@@ -35,7 +35,7 @@ export class Body {
   constructor() { this.t = Math.random() * 9; this.yaw = null; this.kind = ''; this.from = null; this.u = 1; }
   step(p, dt) {
     const m = p.m, a = m.a, v = Math.hypot(m.vx, m.vz); this.t += dt; let k = a ? a.k : m.up ? 'up' : m.held ? 'held' : v > .35 ? 'run' : m.gk ? 'ready' : 'idle', q;
-    let want = v > .5 && k !== 'joy' && k !== 'dive' && k !== 'jump' ? Math.atan2(m.vx, -m.vz) * 57.2958 : p.face * 62; if (k === 'joy' || k === 'sad') want = p.face * 24; if (k === 'kick') want = p.face * 82 + clampA(want - p.face * 90, 50) * .5;
+    let want = v > .5 && k !== 'joy' && k !== 'dive' && k !== 'jump' ? Math.atan2(m.vx, -m.vz) * 57.2958 : p.face * 46; if (k === 'joy' || k === 'sad') want = p.face * 24; if (k === 'kick') want = p.face * 82 + clampA(want - p.face * 90, 50) * .5;
     if (this.yaw === null) this.yaw = want; let d = ((want - this.yaw) % 360 + 540) % 360 - 180; this.yaw += d * (1 - Math.exp(-dt * (k === 'run' ? 15 : 9))); const bank = k === 'run' ? clampA(d * .12, 11) : 0;
     if (k === 'run') { q = run(m.ph, Math.min(1, Math.max(0, (v - 1.6) / 2.6))); q.roll += bank * .6; q.tilt += bank * .5; q.look += clampA(d * .3, 24); if (v < 1.2) q = blend(IDLE(this.t), q, Math.max(0, (v - .35) / .85)); }
     else if (k === 'kick') q = KICK(a.t); else if (k === 'joy') { q = JOY((a.t * 1.25 + (p.i || 0) * .21) % 1); q.y = p.y ? .12 : 0; }
