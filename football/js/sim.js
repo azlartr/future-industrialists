@@ -58,7 +58,7 @@ export class Sim {
   /* ---------------------------------------------------------------- restarts */
   start() { this.phase = 'restart'; this.pt = 0; this.emit('whistle', { n: 1 }); }
   kickoff(t) {
-    for (const T of this.teams) for (const p of T.ps) { if (p.off) continue; const h = HOME[p.i]; p.x = Math.min(h[0], p.i ? -.22 : -1) * L * T.dir; p.z = h[1]; p.vx = p.vz = p.y = 0; p.act = null; p.cool = 0; p.face = T.dir; p.stam = Math.max(p.stam, .7); }
+    for (const T of this.teams) for (const p of T.ps) { if (p.off) continue; const h = HOME[p.i]; p.x = Math.min(h[0], p.i ? -.22 : -1) * L * T.dir; p.z = h[1]; p.vx = p.vz = p.y = 0; p.act = null; p.cool = 0; p.face = T.dir; p.cel = 0; p.stam = Math.max(p.stam, .7); }
     const on = this.teams[t].ps.filter(p => p.i && !p.off), k = on.at(-1), m = on[1] === k ? on[0] : on[1]; k.x = -.35 * this.teams[t].dir; k.z = C; m.x = -2.2 * this.teams[t].dir; m.z = C - 3.2;
     this.set('kickoff', t, 0, C, k);
   }
@@ -164,10 +164,11 @@ export class Sim {
     if (p.act) { const a = p.act; a.t += dt; if ((a.k === 'kick' || a.k === 'throw') && !a.done && a.t >= (a.k === 'throw' ? .2 : me ? .06 : .12)) { a.done = true; a.f(); } if (a.k === 'dive') this.diveMove(p, dt); if (a.k === 'head') { p.y = .3 * Math.sin(Math.min(1, a.t / .4) * Math.PI); if (!a.done && a.t >= a.at) { a.done = true; const e = hyp(b.x - p.x, b.z - p.z); if (!b.o && this.phase === 'play' && e < .72 && b.y > .85 && b.y < 2) this.nod(p, a.go); } } if (a.t >= a.d) { if (a.k === 'head') p.y = 0; p.act = null; } }
     else if (p.i && this.phase === 'play' && !b.o && b.y > .8) this.leap(p);
     const a = p.act;
-    if (this.phase === 'goal') { if (!a) { const s = this.scorer; if (p.t === this.scored && p.i) { if (p !== s && s.t === p.t) { p.wx = s.x - p.x + (p.i - 2.5) * .7; p.wz = s.z - p.z + (p.i % 2 ? .7 : -.7); } if (hyp(p.wx, p.wz) < .9 || this.pt > 1.7) p.act = { k: 'joy', t: rnd(.2), d: 9 }; } else if (this.pt > .5) p.act = { k: p.t === this.scored ? 'joy' : 'sad', t: rnd(.2), d: 9 }; } }
+    if (this.phase === 'goal') { if (!a) { const s = this.scorer; if (p.t === this.scored && p.i) { if (p !== s && s.t === p.t) { p.wx = s.x - p.x + (p.i - 2.5) * .7; p.wz = s.z - p.z + (p.i % 2 ? .7 : -.7) + .5; } else if (p === s) { p.cel ||= 1 + this.goals.length % 3; p.wv = 4.5; p.wx = Math.sign(b.x) * L * .66 - p.x; p.wz = Math.min(3.1, p.z * .6 + .6) - p.z; }   // the scorer runs for the near corner, the others after him
+        if (hyp(p.wx, p.wz) < .9 || this.pt > (p === s ? 1.55 : 2)) p.act = { k: 'joy', n: p === s && p.cel === 1 ? 'knees' : '', t: 0, d: 9 }; } else if (this.pt > .5) p.act = { k: p.t === this.scored ? 'joy' : 'sad', t: rnd(.2), d: 9 }; } else { const q = a.n === 'knees' ? 3.6 : 9; p.vx = toward(p.vx, 0, q * dt); p.vz = toward(p.vz, 0, q * dt); } }   // nobody glides on while he jumps or hangs his head
     else if (a && a.k === 'slide') { const v = Math.max(0, 5.6 * (1 - a.t / .5)); p.vx = a.x * v; p.vz = a.z * v; if (!a.hit && a.t < .38 && this.phase === 'play') this.slideHit(p); }
     else if (a && a.k === 'trick') this.dance(p, a);
-    else if (a && a.k !== 'kick') { p.vx = toward(p.vx, 0, 9 * dt); p.vz = toward(p.vz, 0, 9 * dt); }
+    else if (a && a.k !== 'kick') { const q = a.n === 'knees' ? 3.6 : 9; p.vx = toward(p.vx, 0, q * dt); p.vz = toward(p.vz, 0, q * dt); }
     else if (this.phase === 'restart' && this.rs.p === p) this.taker(p, dt);
     else if (p.i === 0 && !(b.o === p)) this.keeper(p, dt);
     else if (this.so && p === this.rs.p && b.o !== p) { }
@@ -278,7 +279,7 @@ export class Sim {
     const T = this.teams[p.t], b = this.ball, gx = T.dir * L, k = this.teams[1 - p.t].ps[0], sup = !pen && T.ink >= 1 && c >= .7 && (gx - p.x) * T.dir < 17, ai = !(p === this.ctrl && this.user >= 0); T.st.shots++;
     if (sup) { T.ink = 0; this.emit('super', { p }); }
     this.kick(p, gx, () => {
-      const dist = hyp(gx - b.x, C - b.z), sp = pen ? 10.5 : (sup ? 22 : 11.5 + 7.5 * c) * p.tr.k, side = Math.abs(az) > .3 ? Math.sign(az) : (k.z > C ? -1 : 1) * (Math.random() < .8 ? 1 : -1), e = (sup ? .1 : .16 + dist * .026 + (this.near(this.teams[1 - p.t].ps, p.x, p.z)[1] < .7 ? .18 : 0)) * (ai ? T.lv.err : T.lv.ease) * (pen ? .5 : 1);
+      const dist = hyp(gx - b.x, C - b.z), sp = pen ? 10.5 : (sup ? 22 : 11.5 + 7.5 * c) * p.tr.k, side = Math.abs(az) > .3 ? Math.sign(az) : (k.z > C ? -1 : 1) * (Math.random() < .8 ? 1 : -1), e = (sup ? .1 : .16 + dist * .026 + (this.near(this.teams[1 - p.t].ps, p.x, p.z)[1] < .7 ? .18 : 0)) * (ai ? T.lv.err : T.lv.ease ?? T.lv.err) * (pen ? .5 : 1);
       const cu = sup || pen || dist < 3 ? 0 : curl ? 1 : ai ? (dist > 5 && Math.random() < .25 ? .6 : 0) : c < .6 && Math.abs(az) > .3 && dist > 4 ? .5 : 0, tz = C + side * (G1 - C - .42 + .16 * cu) + (rnd() + rnd() - 1) * e * (2 - .9 * cu), ty = sup ? rnd(.4, 1.15) : .2 + c * .9 + (rnd() + rnd() - 1) * e + (ai && c > .94 ? rnd(.1, .7) : 0), dx = gx - b.x, dz = tz - b.z, l = hyp(dx, dz) || 1, t = l / sp / (1 - .1 * cu);
       // a curled shot starts out wide of the post and bends in
       b.spin = -Math.sign(tz - C || side) * 5 * cu; b.vx = dx / t; b.vz = dz / t - .5 * b.spin * t; b.vy = (Math.max(R, ty) - b.y + .5 * this.turf.g * t * t) / t; b.shot = { p, t: p.t, sup, pen, cu, at: this.time, z0: b.z, dist, seen: 0 }; if (pen) { const u = k.t === this.user && Math.abs(this.in.z) > .3 ? Math.sign(this.in.z) : 0; k.guess = u || (Math.random() < (k.t === this.user ? .3 : this.teams[k.t].lv.read) ? side : Math.random() < .5 ? -side : 0); k.beat = 0; } b.recv = null; this.ink(p.t, .1); this.emit('shot', { p, c, sup, curl: cu });
@@ -307,7 +308,7 @@ export class Sim {
   nod(p, go) {
     const b = this.ball, T = this.teams[p.t], d = T.dir, me = p === this.ctrl && this.user >= 0, az = me ? this.in.z : 0, ax = me ? this.in.x : 0; Object.assign(b, { o: null, recv: null, shot: null, land: null, spin: 0, by: p, last: p.t }); p.cool = .3; this.emit('head', { p, go }); if (p.t === this.user) this.manual = 0;
     if (go === 'shot') {
-      const gx = d * L, k = this.teams[1 - p.t].ps[0], side = Math.abs(az) > .3 ? Math.sign(az) : k.z > C ? -1 : 1, dist = hyp(gx - b.x, C - b.z), e = (.3 + dist * .05) * (me ? T.lv.ease + .25 : T.lv.err), z = C + side * (G1 - C - .5) + (rnd() + rnd() - 1) * e * 1.6, y = Math.max(R, rnd(.15, .85) + (rnd() + rnd() - 1) * e * .8), sp = rnd(9, 11) * p.tr.k, l = hyp(gx - b.x, z - b.z) || 1, t = l / sp;
+      const gx = d * L, k = this.teams[1 - p.t].ps[0], side = Math.abs(az) > .3 ? Math.sign(az) : k.z > C ? -1 : 1, dist = hyp(gx - b.x, C - b.z), e = (.3 + dist * .05) * (me ? (T.lv.ease ?? T.lv.err) + .25 : T.lv.err), z = C + side * (G1 - C - .5) + (rnd() + rnd() - 1) * e * 1.6, y = Math.max(R, rnd(.15, .85) + (rnd() + rnd() - 1) * e * .8), sp = rnd(9, 11) * p.tr.k, l = hyp(gx - b.x, z - b.z) || 1, t = l / sp;
       T.st.shots++; b.vx = (gx - b.x) / l * sp; b.vz = (z - b.z) / l * sp; b.vy = (y - b.y + .5 * this.turf.g * t * t) / t; b.shot = { p, t: p.t, sup: false, pen: false, head: true, at: this.time, z0: b.z, dist, seen: 0 }; this.ink(p.t, .1); this.emit('shot', { p, c: .25, head: true });
     } else if (go === 'clear') { b.vx = d * rnd(6, 9); b.vz = Math.sign(p.z - C || rnd(-1, 1)) * rnd(.5, 3.5); b.vy = rnd(3, 4.4); b.t0 = this.time; }
     else { const q = this.choose(p, ax, az, 4); T.st.pass++; if (!q) { b.vx = d * 5; b.vz = rnd(-2, 2); b.vy = 2; return; } const l = hyp(q.x - b.x, q.z - b.z) || 1, x = q.x + q.vx * .4, z = q.z + q.vz * .4; this.sent(p, q, l, this.loft(x, z, clamp(l / .7, 4, 9), .3)); }

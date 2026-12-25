@@ -13,10 +13,10 @@ export const TEAMS = [
 ];
 /* Four stadiums. Each ground moves the ball in its own way (the numbers are in sim.js); warm and cool are the light on the children. */
 export const VENUES = [
-  { id: 'grass', n: 'المدرّج', d: 'عشب عادي، كرة مألوفة', warm: 'rgba(255,222,130,.16)', cool: 'rgba(38,52,86,.24)', rays: 1 },
-  { id: 'harbour', n: 'الميناء', d: 'الموج يميل بالملعب، والكرة تنزلق معه', warm: 'rgba(255,190,96,.26)', cool: 'rgba(92,44,72,.26)', rays: 1.2 },
-  { id: 'clouds', n: 'الغيوم', d: 'الكرة خفيفة وتطير أعلى', warm: 'rgba(255,250,226,.18)', cool: 'rgba(44,96,130,.20)', rays: .5, mist: 1, still: 1 },
-  { id: 'roof', n: 'السطوح', d: 'أرض صلبة، والكرة أسرع', warm: 'rgba(255,206,110,.24)', cool: 'rgba(26,24,84,.42)', rays: 0, still: 1 }
+  { id: 'grass', n: 'المدرّج', d: 'عشب عادي، كرة مألوفة', warm: 'rgba(255,222,130,.16)', cool: 'rgba(38,52,86,.24)', rays: 1, air: ['#e3ebec', '#9cc6de'] },
+  { id: 'harbour', n: 'الميناء', d: 'الموج يميل بالملعب، والكرة تنزلق معه', warm: 'rgba(255,190,96,.26)', cool: 'rgba(92,44,72,.26)', rays: 1.2, air: ['#f6e3bd', '#e9b48f'] },
+  { id: 'clouds', n: 'الغيوم', d: 'الكرة خفيفة وتطير أعلى', warm: 'rgba(255,250,226,.18)', cool: 'rgba(44,96,130,.20)', rays: .5, mist: 1, still: 1, air: ['#7fd0dc', '#46aac6'] },
+  { id: 'roof', n: 'السطوح', d: 'أرض صلبة، والكرة أسرع', warm: 'rgba(255,206,110,.24)', cool: 'rgba(26,24,84,.42)', rays: 0, still: 1, hard: 1, air: ['#34315a', '#1d1c3a'] }
 ];
 
 /* Shirt patterns are drawn flat on a sheet 200 px to the length of the shirt: collar at y = 50, hem at y = 250, chest in the middle (x = 150). */

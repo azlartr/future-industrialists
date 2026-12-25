@@ -34,7 +34,7 @@ lb_s,n_s=nd.label((cls==0)&M); sz_=nd.sum(cls==0,lb_s,range(1,n_s+1)); cls[np.is
 gap=(cls==0)&(Y<eye-u*.25)&bool(cfg.get('fringe')); cls[gap&~nd.binary_dilation(nd.binary_opening(gap|((cls!=1)&(Y<eye)),iterations=5),iterations=5)]=1; lb_h,n_h=nd.label(cls==1); fringe=(lb_h==1+np.argmax(nd.sum(cls==1,lb_h,range(1,n_h+1))))&(Y<eye-u*cfg['fringe']) if n_h and cfg.get('fringe') else np.zeros(cls.shape,bool); fringe&=nd.binary_opening(cls==1,iterations=2)
 red=np.zeros(cls.shape,bool)
 if cfg.get('specs'):   # glasses are found on the figure itself, further down; in the picture they are only in the way
-    reda=(a[...,0]-a[...,1:].max(2)>70)&(np.abs(a-extra[0]).sum(2)<230)&(d[...,3]<5); red=nd.binary_dilation(reda,iterations=2)&~((np.abs(X-mid)<hw*.15)&(Y<eye+u*.14)); ix_=nd.distance_transform_edt(red|(cls==3),return_indices=True)[1]; cls=cls[ix_[0],ix_[1]]
+    dc_=int(np.argmax(extra[0])); oc_=[i for i in range(3) if i!=dc_]; reda=(a[...,dc_]-a[...,oc_].max(2)>(70 if dc_==0 else 16))&(np.abs(a-extra[0]).sum(2)<230)&(d[...,3]<5); red=nd.binary_dilation(reda,iterations=2)&~((np.abs(X-mid)<hw*.15)&(Y<eye+u*.14)); ix_=nd.distance_transform_edt(red|(cls==3),return_indices=True)[1]; cls=cls[ix_[0],ix_[1]]
 face=((X-mid)/(hw*.86))**2+((Y-(eye+u*.28))/(u*.80))**2<1; cls[face&(cls!=0)&~fringe]=0; ax_=np.abs(X-mid)
 if not cfg.get('scarf'): cls[(Y>eye+u*.45)&(Y<cut-3)&(ax_<hw*.8)&(cls==1)]=0; e0,e1=cfg.get('ears',(-.15,.75)); cls[(cls==0)&(Y<chin)&((ax_>hw*1.42)|((ax_>hw*.93)&((Y<eye+u*e0)|(Y>eye+u*e1)))|(Y<eye-u*cfg.get('brow',.95)))]=1
 if not cfg.get('noears') and not cfg.get('scarf'):   # an ear in its own shade is still an ear

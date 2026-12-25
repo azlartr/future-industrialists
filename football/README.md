@@ -8,9 +8,10 @@
 - `js/sim.js` منطق المباراة، ويعمل وحده بدون شاشة. فيه أيضاً أرضيات الملاعب.
 - `js/view.js` الرسم والكاميرا، و`js/art.js` تلبيس الأولاد نقوش الفرق.
 - `js/fig3d.js` يرسم اللاعبين المجسّمين (WebGL 2)، و`js/moves.js` حركاتهم، و`js/kids3d.js` بنية كل ولد والفرق التي اكتمل مجسّموها. الجسم واللباس في `img/fig/body`، والرؤوس في `img/fig/heads`. إن لم يقدر الجهاز على المجسّمات لعب الأولاد المرسومون.
+- `js/scene3d.js` الملعب المجسّم حول اللاعبين (الأرض والمدرجات والمرمى والظلال)، و`js/tv.js` لقطات ما بين اللعب: دخول الفريقين والتشكيلة وفرحة الهدف والإعادة وفرحة الفائز.
 - `js/main.js` التحكم والقوائم والإعادة، و`js/audio.js` الأصوات، وتسجيلاتها في `snd/` (كلها ملكية عامة، ومصادرها في `snd/CREDITS.txt`).
 - `js/frames.js` أماكن الرسومات داخل الصور، يكتبه `art/tools/frames.py`.
 - `img/kids` ورقة لكل ولد، و`img/teams` صورة كل فريق للقائمة، و`img/places` الملاعب. طريقة رسمها ونصوصها في `art/`.
 - `fonts/` خط زين، رخصة OFL.
 
-الاختبارات: `node tools/simtest.mjs 6 harbour` و`node tools/crowdtest.mjs` و`node tools/ctltest.mjs` (سرعة استجابة التحكم) و`node tools/lawtest.mjs 10 0` (مباريات بلاعب مبتدئ آلي، لقياس الصعوبة) و`node tools/airtest.mjs` (العرضيات والمراوغات والتسديدة الملفوفة) و`node tools/sotest.mjs` (ركلات الترجيح) و`node tools/e2e.cjs keys play` (أو `touch` و`port` و`turn`، والجزء الثاني `cards`).
+الاختبارات: `node tools/simtest.mjs 6 harbour` و`node tools/crowdtest.mjs` و`node tools/ctltest.mjs` (سرعة استجابة التحكم) و`node tools/lawtest.mjs 10 0` (مباريات بلاعب مبتدئ آلي، لقياس الصعوبة) و`node tools/airtest.mjs` (العرضيات والمراوغات والتسديدة الملفوفة) و`node tools/sotest.mjs` (ركلات الترجيح) و`node tools/camtest.mjs` (هل يسد أحد كاميرا الفرحة والإعادة) و`node tools/nantest.mjs` (مباريات كاملة بلا رقم فاسد) و`node tools/e2e.cjs keys play` (أو `touch` و`port` و`turn`، والجزء الثاني `cards`).
