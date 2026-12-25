@@ -34,6 +34,8 @@ export const MATES = [
 // every child also plays differently: v = pace, k = strength of the shot, w = winning the ball
 const PLAY = [{ v: 1, k: 1, w: 1 }, { v: .97, k: 1.02, w: 1.14 }, { v: 1.05, k: .95, w: .95 }, { v: 1.03, k: .98, w: .98 }, { v: 1, k: 1.06, w: .94 }];
 
+/* metres covered by two steps: the faster he runs, the longer they are, so the legs never race */
+export const stride = v => Math.min(2.5, Math.max(.7, .42 + .365 * v));
 export class Sim {
   constructor({ user = 0, level = 1, half = 90, turf = 'grass' } = {}) {
     this.turf = TURF[turf] || TURF.grass; this.sway = 0;
@@ -172,7 +174,7 @@ export class Sim {
       if (!a) { if (Math.abs(p.vx) > .5) p.face = Math.sign(p.vx); else if (hyp(p.vx, p.vz) < .4 && b.o !== p && Math.abs(b.x - p.x) > .3) p.face = Math.sign(b.x - p.x); }
     }
     if (!p.run) p.stam = Math.min(1, p.stam + dt * .22); p.run = false;
-    p.x = clamp(p.x + p.vx * dt, -L - .9, L + .9); p.z = clamp(p.z + p.vz * dt, -.5, D + .4); p.ph = (p.ph + hyp(p.vx, p.vz) * dt / 1.5) % 1;
+    p.x = clamp(p.x + p.vx * dt, -L - .9, L + .9); p.z = clamp(p.z + p.vz * dt, -.5, D + .4); { const v = hyp(p.vx, p.vz); p.ph = (p.ph + v * dt / stride(v)) % 1; }
   }
   sprint(p, dt) { if (p.stam < .03) p.tired = true; else if (p.stam > .3) p.tired = false; if (!p.tired) { p.wv *= 1.33; p.stam -= dt * .1; p.run = true; } }
   /* keep the stick in one direction for a moment and he runs; the button makes him run at once */
