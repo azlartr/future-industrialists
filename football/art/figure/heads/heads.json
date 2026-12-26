@@ -597,5 +597,72 @@
 ]
 ],
 "skin": "#db7e4b"
+},
+"wate2": {
+"sheet": "h",
+"box": [
+60,
+352
+],
+"mid": 240,
+"eye": 245,
+"mouth": 313,
+"chin": 372,
+"cut": 412,
+"half": 100,
+"hair": "#8f7a5c",
+"fringe": 0.16,
+"nape": 0.4,
+"cheek": 0.03,
+"lip": 0.195,
+"hairfill": "#80694b",
+"skin": "#edac9b"
+},
+"drag4": {
+"sheet": "h",
+"box": [
+456,
+746
+],
+"mid": 240,
+"eye": 264,
+"mouth": 328,
+"chin": 386,
+"cut": 430,
+"half": 99,
+"hair": "#1b1c1f",
+"rim": 1.02,
+"near": 0.8,
+"least": 5,
+"extra": [
+"#2f8a45"
+],
+"zone": [
+[
+-74,
+108,
+74,
+138
+]
+],
+"skin": "#b06347"
+},
+"ears": {
+"sheet": "h",
+"box": [
+858,
+1166
+],
+"mid": 240,
+"eye": 248,
+"mouth": 318,
+"chin": 377,
+"cut": 420,
+"half": 100,
+"hair": "#9a4f2f",
+"fringe": 0.16,
+"nape": 0.35,
+"earw": 1.62,
+"skin": "#eba688"
 }
 }

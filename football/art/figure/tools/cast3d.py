@@ -24,6 +24,9 @@ CAST=dict(
  spike2=c('g',(40,372),214,232,302,360,402,102,'#d6b765',fringe=.16,nape=.35),
  wate3=c('g',(446,772),609,217,289,356,400,104,'#8a6b50',fringe=.16,near=.8,capf=[176,190,212],extra=['#3f9455'],zone=[[-136,30,140,196]]),
  wate1=c('g',(838,1192),1019,216,293,349,394,99,'#17181c',fringe=.16,long=1,neckw=.5,earlow=.5,near=.8,least=5,extra=['#4faa68'],pony=[(-181,-60,346,.45),(60,173,346,.45)],zone=[[-134,96,-98,156]]),
+ wate2=c('h',(60,352),218,245,313,372,412,100,'#8f7a5c',fringe=.16,nape=.4,cheek=.03,lip=.195,hairfill='#80694b'),
+ drag4=c('h',(456,746),611,264,328,386,430,99,'#1b1c1f',rim=1.02,near=.8,least=5,extra=['#2f8a45'],zone=[[-74,108,74,138]]),
+ ears=c('h',(858,1166),1015,248,318,377,420,100,'#9a4f2f',fringe=.16,nape=.35,earw=1.62),
 )
 def stand(a,mid,cut,W=480,sx=.74,sy=.42):
     # a head alone comes out hollow like a mask: it is set on a small grey body, which is dropped again afterwards
