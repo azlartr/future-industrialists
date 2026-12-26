@@ -67,14 +67,26 @@ function TRICK(a, ph, v) {
   const q = run(ph, Math.max(2.2, v)); q.lean += 9 * w; q.ouL += 30 * w; q.ouR += 30 * w; q.arL += 14 * w; q.tilt += (a.s || 1) * 15 * w; q.roll += (a.s || 1) * 9 * w; q.look -= (a.s || 1) * 24 * (a.n === 'cut' ? 1 - u : w); return q;
 }
 /* the body of one player: remembers which way he is turned and what he did last, so one movement melts into the next */
+/* the run after a goal: arms out like wings, a fist in the air, or both arms up */
+const GLAD = (n, t) => n === 1 ? { ouL: 88 + Math.sin(t * 5) * 9, ouR: 88 - Math.sin(t * 5) * 9, arL: 4, arR: 4, elL: 8, elR: 8, tilt: Math.sin(t * 5) * 9 } : n === 2 ? { ouR: 158, arR: 12, elR: 16 + Math.sin(t * 14) * 14 } : { ouL: 146, ouR: 146, arL: 8, arR: 8, elL: 18, elR: 18 };
+/* down on both knees over the grass, arms wide */
+const DOWN = P3({ lean: -10, thL: 12, thR: 12, knL: 112, knR: 112, ftL: -62, ftR: -62, abL: 11, abR: 11, ouL: 122, ouR: 122, arL: 14, arR: 14, elL: 12, elR: 12, nod: -12, y: .13 });
+/* the captain with the cup: one hand carries it up beside the head and keeps it there, the other one is a fist in the air */
+export const LIFT = t => { const u = Math.min(1, Math.max(0, (t - .25) / .5)), k = u * u * (3 - 2 * u), w = Math.sin(t * 5) * k; return P3({ lean: 6 - k * 10, thL: 10, knL: 14 + w * 5, ftL: 4, thR: 6, knR: 12 - w * 5, ftR: 6, abL: 12, abR: 12, arL: 40 + k * 128, elL: 80 - k * 74, ouL: 16 + k * 22, arR: 30 + k * 116 + w * 6, elR: 80 - k * 34 - w * 10, ouR: 18 + k * 8, look: k * 8, nod: -4 - k * 6, roll: w * 2, tilt: -k * 4 }); };
+export const KNEES = t => { const w = Math.sin(t * 9) * Math.max(0, 1 - Math.abs(t - 1.1)); return { ...DOWN, ouL: 122 + w * 16, ouR: 122 + w * 16, lean: -10 - Math.min(1, t * 1.5) * 8, cock: Math.sin(t * 3) * 4 }; };
+/* in line before the match: everybody waits in a way of his own */
+const calm = (t, o) => { const b = Math.sin(t * 2.2); return P3({ lean: 2 + b * .7, thL: 4, knL: 6, ftL: 2, thR: 2, knR: 5, ftR: 3, abL: 7, abR: 7, arL: 2, elL: 16, ouL: 13, arR: 2, elR: 16, ouR: 13, nod: -3 + b, look: Math.sin(t * .8) * 6, ...o }); };
+export const LINE = [t => calm(t, { arL: -26, elL: 88, ouL: 46, arR: -26, elR: 88, ouR: 46 }), t => calm(t, { ouR: 150 + Math.sin(t * 9) * 13, arR: 10, elR: 22 + Math.sin(t * 9) * 12, tilt: 3, cock: 5 }), t => { const j = Math.abs(Math.sin(t * 4.4)); return calm(t, { thL: 8 + (1 - j) * 12, knL: 12 + (1 - j) * 22, ftL: 5 + (1 - j) * 10, thR: 8 + (1 - j) * 12, knR: 12 + (1 - j) * 22, ftR: 5 + (1 - j) * 10, elL: 74, elR: 74, arL: 10, arR: 10, ouL: 20, ouR: 20, y: j * .07 }); }, t => calm(t, { arL: 14, elL: 66, ouL: 3, arR: 14, elR: 66, ouR: 3, cock: -4 }), t => calm(t, { ouL: 20, ouR: 128, arR: 26, elR: 74 + Math.sin(t * 7) * 8, cock: 6, roll: 2 })];
 export class Body {
   constructor() { this.t = Math.random() * 9; this.yaw = null; this.kind = ''; this.from = null; this.u = 1; }
   step(p, dt) {
     const m = p.m, a = m.a, v = Math.hypot(m.vx, m.vz); this.t += dt; let k = a ? a.k : m.up ? 'up' : m.held ? 'held' : v > .35 ? 'run' : m.gk ? 'ready' : 'idle', q;
     let want = v > .5 && k !== 'joy' && k !== 'dive' && k !== 'jump' ? Math.atan2(m.vx, -m.vz) * 57.2958 : p.face * 46; if (k === 'joy' || k === 'sad') want = p.face * 24; if (k === 'kick') want = p.face * 82 + clampA(want - p.face * 90, 50) * .5; if (k === 'head') want = p.face * 74; if (k === 'trick' && a.n === 'stop' && a.t < .12) want = this.yaw ?? want;
+    if (p.want !== undefined) want = p.want; else if (a && a.n === 'knees') want = this.yaw ?? want;
     if (this.yaw === null) this.yaw = want; let d = ((want - this.yaw) % 360 + 540) % 360 - 180; this.yaw += d * (1 - Math.exp(-dt * (k === 'trick' ? 20 : k === 'run' ? 15 : 9))); const bank = k === 'run' ? clampA(d * .12, 11) : 0;
-    if (k === 'run') { q = run(m.ph, v); q.roll += bank * .6; q.tilt += bank * .5; q.look += clampA(d * .3, 24); if (v < .9) q = blend(IDLE(this.t), q, Math.max(0, (v - .35) / .55)); }
-    else if (k === 'kick') q = KICK(a.t); else if (k === 'head') q = HEAD(a.t, a.at || .16); else if (k === 'trick') q = TRICK(a, m.ph, v); else if (k === 'joy') { q = JOY((a.t * 1.25 + (p.i || 0) * .21) % 1); q.y = p.y ? .12 : 0; }
+    
+    if (m.line !== undefined && k !== 'run') { q = LINE[m.line % LINE.length](this.t); k = 'line'; } else if (k === 'run') { q = run(m.ph, v); if (m.cel) q = { ...q, ...GLAD(m.cel, this.t) }; q.roll += bank * .6; q.tilt += bank * .5; q.look += clampA(d * .3, 24); if (v < .9) q = blend(IDLE(this.t), q, Math.max(0, (v - .35) / .55)); }
+    else if (k === 'kick') q = KICK(a.t); else if (k === 'head') q = HEAD(a.t, a.at || .16); else if (k === 'trick') q = TRICK(a, m.ph, v); else if (k === 'joy' && a.n === 'knees') q = KNEES(a.t); else if (k === 'joy' && a.n === 'cup') q = LIFT(a.t); else if (k === 'joy') { q = JOY((a.t * 1.25 + (p.i || 0) * .37) % 1); q.y = p.y ? .12 : 0; }
     else if (k === 'slide') { q = a.t < .55 ? SLIDE : IDLE(this.t); k = a.t < .55 ? 'slide' : 'idle'; } else if (k === 'trip') { q = a.t < .62 ? TRIP : SAD(this.t); k = a.t < .62 ? 'trip' : 'sad'; } else if (k === 'sad') q = SAD(this.t);
     else if (k === 'dive') q = DIVE(a.s || 1, a.t); else if (k === 'jump' || k === 'up') q = CHEER; else if (k === 'throw') q = a.t < .24 ? THROW : LAND; else if (k === 'catch' || k === 'held') q = HOLD(this.t); else if (k === 'ready') q = READY(this.t); else if (k === 'off') q = run(m.ph, 2.3); else q = IDLE(this.t);
     if (k !== this.kind) { this.from = this.last; this.u = this.from ? 0 : 1; this.kind = k; } if (this.u < 1) { this.u = Math.min(1, this.u + dt / (k === 'kick' || k === 'head' ? .06 : k === 'trick' ? .08 : .13)); q = blend(this.from, q, this.u * this.u * (3 - 2 * this.u)); } return this.last = q;

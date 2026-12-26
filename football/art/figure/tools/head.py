@@ -62,7 +62,7 @@ if cfg.get('specs'):   # what stands off the face in front, or off the temples a
         if lnf is not None: SP.append((sd,xb.copy(),lnf,V[on,2].min()-.02,V[:,2].min())); arm|=t_&(V[:,0]*sd>up(xb,q2[:,1]*k,q2[:,0]*k)-.014)&(np.abs(xy[:,1]-np.polyval(lnf,V[:,2]))<6.5)&(V[:,2]>V[on,2].min()-.02); print('arm',on.sum(),lnf)
     sp_=(rim|arm).astype(float); W2=sp.diags(1/np.maximum(np.asarray((A.tocsr()>0).sum(1)).ravel(),1))@(A.tocsr()>0).astype(float)
     for i in range(2): sp_=.5*sp_+.5*(W2@sp_)
-    j=sp_>.45; pr[j]=0; pr[j,3]=1; k3=~j; pr[k3,3]=0; pr/=pr.sum(1,keepdims=True)+1e-9; own=pr.argmax(1); print('glasses',rim.sum(),arm.sum(),j.sum())
+    j=(sp_>.45)&(np.abs(xy[:,0]-mid)<hw*cfg.get('specw',9)); pr[j]=0; pr[j,3]=1; k3=~j; pr[k3,3]=0; pr/=pr.sum(1,keepdims=True)+1e-9; own=pr.argmax(1); print('glasses',rim.sum(),arm.sum(),j.sum())
 if cfg.get('tie'):   # a hair tie: all of the tail between these lines, whatever its depth
     t0,t1,t2,t3=cfg['tie']; j=(xy[:,0]>mid+t0)&(xy[:,0]<mid+t2)&(xy[:,1]>t1)&(xy[:,1]<t3)&(V[:,2]<zc+.02); pr[j]=0; pr[j,3]=1; own=pr.argmax(1); print('tie',j.sum())
 if cfg.get('band'):   # a band lies in a plane: found from the part that is seen, carried on round the head, down to the height that the notes give
@@ -100,7 +100,15 @@ for a_,b_ in zip(w1,range(len(w1))): back.setdefault(a_,b_)
 e2=np.concatenate([g3[:,[0,1]],g3[:,[1,2]],g3[:,[2,0]]]); has=set(map(tuple,e2)); nxt={}
 for a_,b_ in e2:
     if (b_,a_) not in has: nxt.setdefault(b_,[]).append(a_)
-seen=set(); add=[]
+seen=set(); add=[]; tri_=set()
+for s0 in list(nxt):   # a single missing triangle, also where two tears meet in one point
+    for b_ in nxt[s0]:
+        for c_ in nxt.get(b_,[]):
+            if s0 in nxt.get(c_,[]) and len({s0,b_,c_})==3: tri_.add(tuple(np.roll([s0,b_,c_],-int(np.argmin([s0,b_,c_])))))
+for t_ in tri_:
+    add.append([int(v_) for v_ in t_])
+    for i_ in range(3):
+        if t_[(i_+1)%3] in nxt[t_[i_]]: nxt[t_[i_]].remove(t_[(i_+1)%3])
 for s0 in list(nxt):
     if s0 in seen: continue
     lp=[s0]; c_=s0
@@ -120,6 +128,9 @@ def place(Q):
 Pn=place(V); t=S(xy[:,1],chin-u*.1,cut); atn=np.abs(V[:,2]-zc)<nh*1.7; nn=(xy[:,1]>cut-14)&(xy[:,1]<cut+4)&np.isin(own,NK[:-1])&atn&(np.abs(xy[:,0]-mid)<hw*.7); wn=np.ptp(np.percentile(Pn[nn,0],[3,97])) if nn.sum()>9 else wb; f_=np.clip(wb*1.0/wn,.6,1.5); print('neck',round(wn,3),'->',round(wb,3)); t=t*np.isin(own,NK)*(np.abs(Pn[:,0])<max(wn,wb))*atn; fl_=S(Pn[:,1],CHIN*.35+CUT*.65,CUT-.01)*np.isin(own,NK)*(np.abs(Pn[:,0])<max(wn,wb))*atn*cfg.get('flare',.12); Pn[:,0]*=1+(f_-1)*t+fl_; Pn[:,2]=zb0+(Pn[:,2]-zb0)*(1+(f_-1)*t+fl_*1.05); Pn[:,1]-=fl_*.03; rr=np.hypot(Pn[:,0]-.013,Pn[:,2]-.008); lim=.098+S(Pn[:,1],1.462,1.50)*.3; k_=np.isin(own,NK)&atn&(rr>lim); f1=np.where(k_,lim/np.maximum(rr,1e-6),1); Pn[:,0]=.013+(Pn[:,0]-.013)*f1; Pn[:,2]=.008+(Pn[:,2]-.008)*f1   # the foot of the neck spreads under the collar
 n3=np.asarray(trimesh.Trimesh(Pn,F,process=False).vertex_normals).copy(); same=adj(F,len(V)).tocoo(); ok=own[same.row]==own[same.col]; G=sp.coo_matrix((np.ones(ok.sum()),(same.row[ok],same.col[ok])),same.shape).tocsr(); kv=np.where(own==0,.7,cfg.get('smooth',.12))[:,None]
 for i in range(6): m_=G@n3; m_/=np.linalg.norm(m_,axis=1,keepdims=True)+1e-9; n3=n3*(1-kv)+m_*kv; n3/=np.linalg.norm(n3,axis=1,keepdims=True)+1e-9
+if cfg.get('lips',1):   # sheet and face are lit as one: both take the mean of the normals about them near the seam
+    em_=em(xy[:,0],xy[:,1]); sh_=np.arange(len(V))>=SHEET[0]; fr_=(V[:,2]>zc+(zf-zc)*.2)&(own==0); near_=fr_&(em_<cfg.get('seam',1.9)); src_=np.where(near_&np.where(sh_,em_<.95,em_>.8))[0]; dst_=np.where(near_)[0]; Tn=cKDTree(xy[src_]); r_n=hw*cfg.get('seamr',.16)
+    dq,iq=Tn.query(xy[dst_],k=60,distance_upper_bound=r_n*2.5); okq=np.isfinite(dq); wq=np.where(okq,np.exp(-(dq/r_n)**2),0); iq=np.where(okq,iq,0); nb=(n3[src_][iq]*wq[...,None]).sum(1); ln_n=np.linalg.norm(nb,axis=1,keepdims=True); good=ln_n[:,0]>1e-6; nb/=np.maximum(ln_n,1e-6); e_=em_[dst_]; tb=np.where(sh_[dst_],S(e_,.25,.8),1-S(e_,1.0,cfg.get('seam',1.9)))*good; n3[dst_]=n3[dst_]*(1-tb[:,None])+nb*tb[:,None]; n3/=np.linalg.norm(n3,axis=1,keepdims=True)+1e-9; print('seam',len(dst_))
 HOOD=None
 if cfg.get('scarf'):   # the scarf is made anew as one smooth hood just under the cloth of the front: over the head, round the back, in soft folds down into the collar
     cl=own==1; sk_=own==0; dirs=lambda t,q:np.stack([np.sin(t)*np.cos(q),np.sin(q),np.cos(t)*np.cos(q)],-1); hy=EYE+.03; hc_=np.array([np.median(Pn[sk_,0]),hy,(np.percentile(Pn[sk_,2],50)+np.percentile(Pn[cl&(Pn[:,1]>EYE+.05),2],5))/2]); D_=Pn-hc_; rs=np.linalg.norm(D_,axis=1); U_=D_/np.maximum(rs,1e-6)[:,None]; th_=np.arctan2(D_[:,0],D_[:,2])
@@ -151,7 +162,7 @@ odd=(np.abs(lumi(al)-med.mean())>med.mean()*.27)|(al[...,0]-al[...,2]<(med[0]-me
 def spec_at(O,xy_):   # the same question asked of any point: is this the rim, the bridge or an arm?
     _,Zo,Zv=SP[0]; o=(O[:,2]>up(Zo,xy_[:,1]*k,xy_[:,0]*k)+.016)&(O[:,2]>zrim)&(np.abs(xy_[:,0]-mid)<hw*1.2)&(xy_[:,1]>eye-u*.30)&(xy_[:,1]<eye+u*.42)&~((np.abs(xy_[:,0]-mid)<hw*.2)&(xy_[:,1]>eye+u*.14))
     for sd,xb_,lnf,z0,zm in SP[1:]: qz=(O[:,2]-zm)*p[2]+20; o|=(np.abs(xy_[:,1]-np.polyval(lnf,O[:,2]))<8.5)&(O[:,2]>z0+.05)&((xy_[:,0]-mid)*sd>hw*.7)&(O[:,0]*sd>up(xb_,xy_[:,1]*k,qz*k)-.02)
-    ry_,rx_=xy_[:,1].round().astype(int).clip(0,H-1),xy_[:,0].round().astype(int).clip(0,W-1); return o|(reda[ry_,rx_]&(np.abs(xy_[:,0]-mid)<hw*.34)&(O[:,2]>zrim))
+    ry_,rx_=xy_[:,1].round().astype(int).clip(0,H-1),xy_[:,0].round().astype(int).clip(0,W-1); return (o|(reda[ry_,rx_]&(np.abs(xy_[:,0]-mid)<hw*.34)&(O[:,2]>zrim)))&(np.abs(xy_[:,0]-mid)<hw*cfg.get('specw',9))
 inv=dict(P=Pn,T=cKDTree(Pn[:len(V)]))
 def colour(P,no):
     d_,j=inv['T'].query(P,k=4,workers=4); w_=1/(d_+1e-5); w_/=w_.sum(1,keepdims=True); O=(V[j]*w_[...,None]).sum(1); q=(pr[j]*w_[...,None]).sum(1); q=q**4; q/=q.sum(1,keepdims=True); xy_=to(O)

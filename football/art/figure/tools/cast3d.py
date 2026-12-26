@@ -19,8 +19,11 @@ CAST=dict(
  berr4=c('e',(440,778),611,224,307,368,404,104,'#1b1b20',fringe=.16,extra=['#d6d2d2'],zone=[[-120,96,-58,372]],lock=[[100,-72],[110,-78],[134,-91],[158,-102],[182,-107],[206,-113],[230,-117],[278,-119],[302,-117],[326,-109],[350,-97],[376,-84]]),
  keeper=c('e',(822,1164),1022,224,305,367,402,104,'#d9bd84',fringe=.16,extra=['#7d1d36','#57504f'],zone=[[-204,24,130,178],[-204,178,-104,280]],cap=[143,201,209],hole=[55,111],ears=[-.1,.48]),
  girl2=c('f',(22,346),229,243,308,360,403,97,'#b5541a',bits=.03,extra=['#4a8a4a'],zone=[[-64,94,-14,120]]),
- oran1=c('f',(440,772),609,207,279,342,388,99,'#4a3128',fringe=.42,specs=1,extra=['#3f8f58'],zone=[[-108,168,110,252]]),
+ oran1=c('f',(440,772),609,207,279,342,388,99,'#4a3128',fringe=.42,specs=1,specw=1.13,extra=['#3f8f58'],zone=[[-108,168,110,252]]),
  oran2=c('f',(866,1160),1022,235,305,360,408,102,'#dccdaa',pony=(-156,-58,312,.55)),
+ spike2=c('g',(40,372),214,232,302,360,402,102,'#d6b765',fringe=.16,nape=.35),
+ wate3=c('g',(446,772),609,217,289,356,400,104,'#8a6b50',fringe=.16,extra=['#3f9455'],zone=[[-136,30,140,196]]),
+ wate1=c('g',(838,1192),1019,216,293,349,394,99,'#17181c',fringe=.16,extra=['#4faa68'],pony=[(-181,-60,346,.45),(60,173,346,.45)],zone=[[-134,96,-98,156]]),
 )
 def stand(a,mid,cut,W=480,sx=.74,sy=.42):
     # a head alone comes out hollow like a mask: it is set on a small grey body, which is dropped again afterwards
@@ -36,7 +39,8 @@ def run(ids):
             fg=nd.binary_fill_holes(nd.binary_closing((255-mn)>4,iterations=2)); fg=nd.binary_opening(fg,iterations=2); lb,n=nd.label(fg); fg=lb==lb[q['eye'],int(mid)]; cloth=fg&~face&(Y<q['cut']+q.get('hem',6)); skin_=nd.binary_dilation((a[...,0]-a[...,2]>34),iterations=2)&cloth; L_=nd.gaussian_filter(a.mean(2),1.0); g=np.where(skin_,np.clip(L_/np.percentile(L_[skin_],80),.74,1.0),np.clip(L_/246,.62,1.0)); g=np.where(cloth,g,1); cl=np.array([int(q['hair'][i:i+2],16) for i in(1,3,5)]); a[cloth]=(cl*(1-(1-g[cloth])*.9)[:,None]).astype(int); a[(Y>=q['cut']+q.get('hem',6))|~(fg|face)]=255; mx,mn=a.max(2),a.min(2)
         paper=(mn>q.get('paper',72))&(mx-mn<38)&(Y>q['chin']+4) if not q.get('scarf') else (Y>q['cut']+q.get('hem',6)); paper|=(not q.get('scarf'))&(Y>q['cut']+18)&(np.abs(X-mid)<q['half']*.75)&(a.mean(2)>70); paper=nd.binary_opening(paper,iterations=1); lb,n=nd.label(paper); big=np.isin(lb,[k for k in range(1,n+1) if (lb==k).sum()>400]); a[nd.binary_dilation(big,iterations=2)&(Y>q['chin']+4)]=255
         if q.get('pony'):   # a long tail of hair is drawn shorter, so that it ends at the shoulder: (x from, x to, y from, how much stays)
-            u0,u1,v0,k=q['pony']; u0,u1=max(0,int(mid+u0)),int(mid+u1); H=a.shape[0]; t=a[v0:,u0:u1].copy(); src=v0+np.arange(H-v0)/k; yy=np.clip(src-v0,0,H-v0-1); lo=yy.astype(int); hi=np.minimum(lo+1,H-v0-1); fr=(yy-lo)[:,None,None]; w=(t[lo]*(1-fr)+t[hi]*fr).round().astype(int); w[src>H-1]=255; a[v0:,u0:u1]=w
+            for u0,u1,v0,k in (q['pony'] if isinstance(q['pony'][0],(list,tuple)) else [q['pony']]):
+                u0,u1=max(0,int(mid+u0)),int(mid+u1); H=a.shape[0]; t=a[v0:,u0:u1].copy(); src=v0+np.arange(H-v0)/k; yy=np.clip(src-v0,0,H-v0-1); lo=yy.astype(int); hi=np.minimum(lo+1,H-v0-1); fr=(yy-lo)[:,None,None]; w=(t[lo]*(1-fr)+t[hi]*fr).round().astype(int); w[src>H-1]=255; a[v0:,u0:u1]=w
         m=(255-a.min(2))>14; thick=nd.binary_dilation(nd.binary_opening(m,iterations=2),iterations=5); a[m&~thick]=255   # loose single hairs go
         m=(255-a.min(2))>14; lb,n=nd.label(m); sz=nd.sum(m,lb,range(1,n+1)); a[np.isin(lb,[k+1 for k in range(n) if sz[k]<sz.max()*.004])]=255
         e=(np.abs(X-mid)<q['half']*.75)&(Y>q['eye']+20)&(Y<q['mouth']-10); q['skin']='#%02x%02x%02x'%tuple(int(v) for v in np.median(a[e],0)); q['mid']=mid; a,q['mid']=stand(a,mid,q['cut']); q['skin']=q['skin']; Image.fromarray(a.astype('uint8')).save(D+i+'.png'); J[i]=q; print(i,a.shape,q['skin'])
