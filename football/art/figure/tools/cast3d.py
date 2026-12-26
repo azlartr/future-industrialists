@@ -4,7 +4,7 @@ import sys,json,os,numpy as np; from PIL import Image; from scipy import ndimage
 def c(sheet,box,mid,eye,mouth,chin,cut,half,hair,**k): return dict(sheet=sheet,box=box,mid=mid,eye=eye,mouth=mouth,chin=chin,cut=cut,half=half,hair=hair,**k)
 CAST=dict(
  puffs=c('a',(36,392),222,247,315,370,404,94,'#1d1c22',rim=1.02,extra=['#b48ae2'],band=238,notin=(106,150),zone=[[-118,104,118,235]]),
- jad=c('a',(430,786),611,244,315,370,404,98,'#1f1f24'),
+ jad=c('a',(430,786),611,244,315,370,404,98,'#1f1f24',cheek=.03,earall=1),
  coco1=c('a',(862,1166),1017,230,308,367,402,105,'#1e1f26',rim=1.02,lids=.3,ears=(-.15,.45),extra=['#e8c832','#b9b4ae'],zone=[[60,340,160,392],[-160,340,-90,388]]),
  coco2=c('b',(40,360),198,221,300,361,404,106,'#1b1b1f'),
  coco3=c('b',(445,772),607,222,298,351,398,90,'#1c1c20'),
