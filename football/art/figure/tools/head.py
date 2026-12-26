@@ -36,7 +36,7 @@ red=np.zeros(cls.shape,bool)
 if cfg.get('specs'):   # glasses are found on the figure itself, further down; in the picture they are only in the way
     dc_=int(np.argmax(extra[0])); oc_=[i for i in range(3) if i!=dc_]; reda=(a[...,dc_]-a[...,oc_].max(2)>(70 if dc_==0 else 16))&(np.abs(a-extra[0]).sum(2)<230)&(d[...,3]<5); red=nd.binary_dilation(reda,iterations=2)&~((np.abs(X-mid)<hw*.15)&(Y<eye+u*.14)); ix_=nd.distance_transform_edt(red|(cls==3),return_indices=True)[1]; cls=cls[ix_[0],ix_[1]]
 face=((X-mid)/(hw*.86))**2+((Y-(eye+u*.28))/(u*.80))**2<1; cls[face&(cls!=0)&~fringe]=0; ax_=np.abs(X-mid)
-if not cfg.get('scarf'): cls[(Y>eye+u*.45)&(Y<cut-3)&(ax_<hw*.8)&(cls==1)]=0; e0,e1=cfg.get('ears',(-.15,.75)); cls[(cls==0)&(Y<chin)&((ax_>hw*1.42)|((ax_>hw*.93)&((Y<eye+u*e0)|(Y>eye+u*e1)))|(Y<eye-u*cfg.get('brow',.95)))]=1
+if not cfg.get('scarf'): cls[(Y>eye+u*.45)&(Y<cut-3)&(ax_<hw*cfg.get('neckw',.8))&(cls==1)]=0; e0,e1=cfg.get('ears',(-.15,.75)); cls[(cls==0)&(Y<chin)&((ax_>hw*1.42)|((ax_>hw*.93)&((Y<eye+u*e0)|(Y>eye+u*e1)))|(Y<eye-u*cfg.get('brow',.95)))]=1
 if not cfg.get('noears') and not cfg.get('scarf'):   # an ear in its own shade is still an ear
     er=(ax_>hw*1.03)&(ax_<hw*1.5)&(Y>eye-u*.12)&(Y<eye+u*cfg.get('earlow',.40))&(cls==1)&(((lumi_(soft)>lumi_(skin)*.40)&(lumi_(soft)>lumi_(hair)*1.25)&(soft[...,0]-soft[...,1]>18))|((soft[...,1]<soft[...,0]*.62)&(soft[...,0]>55))); cls[nd.binary_opening(er,iterations=1)]=0
 if '-v' in sys.argv: Image.fromarray((np.array([[240,190,160],[40,40,60],[200,200,200],[220,30,30],[90,200,90]])[cls.clip(0,4)]).astype('uint8')).save('/home/user/art/out/cls.png'); lbv,nv=nd.label((cls!=1)&(Y<eye-u*.3)&(Y>40)); print([(int((lbv==i+1).sum()),[int(v) for v in nd.center_of_mass(lbv==i+1)]) for i in range(nv)])
@@ -52,6 +52,8 @@ if not cfg.get('long'): seed[lo_]=0; seed[lo_,0]=.6
 if cfg.get('cap'):   # a cap worn backwards: above a line that falls from the forehead to the ears it is cloth, whatever is out beyond the head behind is the peak, the rest behind is hair
     c0,c1,c2=cfg['cap']; tp=xy[:,1]<c1-20; z1,z0_=V[tp,2].max(),V[tp,2].min(); zm=(z1+z0_)/2; rz=(z1-z0_)/2; rx=np.percentile(np.abs(V[tp,0]-(mid-p[0])/p[2]),99.5); ln_=np.interp(V[:,2],[z0_,zm,z1],[c2,c1,c0]); hid=~vis&~ear_; rd=np.hypot((V[:,0]-(mid-p[0])/p[2])/rx,(V[:,2]-zm)/rz)
     pk_=(rd>cfg.get('peak',1.1))&(V[:,2]<zm)&(xy[:,1]>ln_-30)&(xy[:,1]<c2+90); c_=hid&~pk_&(xy[:,1]<ln_-7); h_=hid&~pk_&(xy[:,1]>ln_+7)&(rd>.62)&(V[:,2]<zm+rz*.1)&(xy[:,1]<cut+20); top=pk_&(nr[:,1]>-.05); hole=((xy[:,0]-mid)/cfg.get('hole',(56,112))[0])**2+((xy[:,1]-cfg.get('hole',(56,112))[1])/42)**2<1; hole&=xy[:,1]<cfg.get('hole',(56,112))[1]; v_=vis&(xy[:,1]<ln_-6); c_|=v_&~hole; h_|=v_&hole; seed[c_|pk_|h_]=0; seed[c_|top,3]=1; seed[pk_&~top,4]=1; seed[h_,1]=1; print('cap',c_.sum(),'peak',pk_.sum(),'hair',h_.sum())
+if cfg.get('capf'):   # a cap worn forwards: cloth above a line that goes round the head (its height in front, at the ears, behind) and all that stands out over the brow
+    c0,c1,c2=cfg['capf']; tp=xy[:,1]<c1-20; bw=vis&(np.abs(xy[:,0]-mid)<hw*.6)&(xy[:,1]>eye-u*.35)&(xy[:,1]<eye-u*.05); zb_=np.percentile(V[bw,2],97)+cfg.get('peakz',.05); rr_=tp&(V[:,2]<zb_); z1,z0_=V[rr_,2].max(),V[rr_,2].min(); zm=(z1+z0_)/2; ln_=np.interp(V[:,2],[z0_,zm,z1],[c2,c1,c0]); pk_=(V[:,2]>zb_)&(xy[:,1]<eye-u*cfg.get('peaky',.05)); hid=~vis&~ear_&~pk_; c_=pk_|(hid&(xy[:,1]<ln_-5))|(vis&(vc==3)); h_=hid&(xy[:,1]>ln_+5)&(xy[:,1]<chin)&(V[:,2]<zm+.12); seed[c_|h_]=0; seed[c_,3]=1; seed[h_,1]=1; print('cap',c_.sum(),'peak',pk_.sum(),'hair',h_.sum())
 from scipy.sparse.linalg import splu; B=seed.sum(1); pr=splu((sp.diags(deg+B*30+1e-5)-Gw).tocsc()).solve(seed*30); pr/=pr.sum(1,keepdims=True)+1e-9; own=pr.argmax(1); print('classes',np.bincount(own,minlength=nc))
 if cfg.get('specs'):   # what stands off the face in front, or off the temples at the side, and is thin: rims, bridge and arms
     Zo=np.where(zb<-5,V[:,2].min(),zb); Zo=nd.grey_opening(Zo,footprint=np.hypot(*np.mgrid[-15:16,-15:16])<=15.5); up=lambda M_,y_,x_:nd.map_coordinates(M_,[y_,x_],order=1,mode='nearest'); band_=(xy[:,1]>eye-u*.30)&(xy[:,1]<eye+u*.42)
@@ -77,7 +79,7 @@ import scipy.sparse.csgraph as cg
 for c_ in range(nc):
     m_=own==c_; n_=m_.sum()
     if not n_ or c_==2: continue
-    Am=(A.tocsr()>0)[m_][:,m_]; nl_,lb_=cg.connected_components(Am); sz_=np.bincount(lb_); lim_=1e9 if c_>2 and n_<40 else cfg.get('speck',45) if c_<2 else 14
+    Am=(A.tocsr()>0)[m_][:,m_]; nl_,lb_=cg.connected_components(Am); sz_=np.bincount(lb_); lim_=1e9 if c_>2 and n_<cfg.get('least',40) else cfg.get('speck',45) if c_<2 else 14
     j=np.zeros(len(V),bool); j[np.where(m_)[0]]=(sz_[lb_]<min(lim_,sz_.max() if lim_<1e9 else 1e9)); j&=~(vis&(c_<2))|(c_>2)
     if j.any():
         nb_=(A.tocsr()>0).astype(float)[j]; vote=np.stack([np.asarray(nb_@((own==q)&~j).astype(float)).ravel() for q in range(nc)],1); vote[:,2]=0; pr[j]=0; g_=(V[~j&(own!=2)&(own<2)]); k_=np.where(~j&(own<2))[0]; from scipy.spatial import cKDTree as KT_; near_=own[k_[KT_(V[k_]).query(V[j])[1]]]; pr[np.where(j)[0],near_]=1; own=pr.argmax(1); print('specks of',c_,int(j.sum()))
@@ -170,7 +172,7 @@ def colour(P,no):
     nz=(nr[j]*w_[...,None]).sum(1)[:,2]; smp=lambda im_:np.stack([nd.map_coordinates(im_[...,i],[xy_[:,1],xy_[:,0]],order=1,mode='nearest') for i in range(3)],1)
     pic=smp(al); raw=smp(a); see=zat(xy_,O[:,2])*S(nz,.22,.6); mm_=bump(xy_[:,0]-mid,hw*.52,hw*.2)*bump(xy_[:,1]-(mouth+u*.02),u*.16,u*.08)*(O[:,2]>zc+(zf-zc)*.2); see=np.maximum(see,mm_*S(nz,-.35,0)); c_=cav[TH.query(O,workers=4)[1]].clip(-1.6,1.6); shade=np.clip(1+c_*(.24 if HOOD is None else .07),.5,1.4)[:,None]
     fl=[med*np.array([.985,.96,.95])]+[hexc(cfg.get('hairfill',cfg['hair']))*shade]+[np.tile(med,(1,1))*np.ones((len(P),1))]+[e*shade for e in extra]; fill=sum(q[:,i:i+1]*(x if x.ndim>1 else np.tile(x,(len(P),1))) for i,x in enumerate(fl))
-    hc=hexc(cfg.get('hairfill',cfg['hair'])); lr=lumi(raw)[:,None]; hp=raw*np.minimum(1,lumi(hc)*cfg.get('shine',1.6)/np.maximum(lr,1))*.45+.55*hc*np.clip(lr/np.maximum(lumi(hc),1),.55,1.5); isf=(q[:,0]+q[:,2])[:,None]; isx=q[:,3:].sum(1)[:,None]; fr=pic*isf+raw*isx+hp*(1-isf-isx).clip(0,1); side=np.abs(xy_[:,0]-mid)/hw; see=see*np.where((q[:,0]>.5)&(side>.95),.35,1)*np.where(xy_[:,1]>chin+u*.12,.0,1)
+    hc=hexc(cfg.get('hairfill',cfg['hair'])); lr=lumi(raw)[:,None]; hp=raw*np.minimum(1,lumi(hc)*cfg.get('shine',1.6)/np.maximum(lr,1))*.45+.55*hc*np.clip(lr/np.maximum(lumi(hc),1),.55,1.5); sl_=((raw[:,0]-raw[:,2])>(skin[0]-skin[2])*.45)&(lumi(raw)>lumi(skin)*.42) if lumi(hexc(cfg['hair']))<75 else np.zeros(len(raw),bool); hp[sl_]=(hc*shade)[sl_]; isf=(q[:,0]+q[:,2])[:,None]; isx=q[:,3:].sum(1)[:,None]; fr=pic*isf+raw*isx+hp*(1-isf-isx).clip(0,1); side=np.abs(xy_[:,0]-mid)/hw; see=see*np.where((q[:,0]>.5)&(side>.95),.35,1)*np.where(xy_[:,1]>chin+u*.12,.0,1)
     if cfg.get('specs') or cfg.get('lock'): see=see*(q[:,3]<.5)
     k_=see[:,None]; out=fr*k_+fill*(1-k_)
     if cfg.get('specs'): h_=spec_at(O,xy_)&(cKDTree(V[own==3]).query(O,workers=4)[0]<.04); out[h_]=(extra[0]*shade)[h_]

@@ -533,6 +533,12 @@
 "half": 104,
 "hair": "#8a6b50",
 "fringe": 0.16,
+"near": 0.8,
+"capf": [
+176,
+190,
+212
+],
 "extra": [
 "#3f9455"
 ],
@@ -560,6 +566,11 @@
 "half": 99,
 "hair": "#17181c",
 "fringe": 0.16,
+"long": 1,
+"neckw": 0.5,
+"earlow": 0.5,
+"near": 0.8,
+"least": 5,
 "extra": [
 "#4faa68"
 ],

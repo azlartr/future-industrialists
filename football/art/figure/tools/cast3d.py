@@ -22,8 +22,8 @@ CAST=dict(
  oran1=c('f',(440,772),609,207,279,342,388,99,'#4a3128',fringe=.42,specs=1,specw=1.13,extra=['#3f8f58'],zone=[[-108,168,110,252]]),
  oran2=c('f',(866,1160),1022,235,305,360,408,102,'#dccdaa',pony=(-156,-58,312,.55)),
  spike2=c('g',(40,372),214,232,302,360,402,102,'#d6b765',fringe=.16,nape=.35),
- wate3=c('g',(446,772),609,217,289,356,400,104,'#8a6b50',fringe=.16,extra=['#3f9455'],zone=[[-136,30,140,196]]),
- wate1=c('g',(838,1192),1019,216,293,349,394,99,'#17181c',fringe=.16,extra=['#4faa68'],pony=[(-181,-60,346,.45),(60,173,346,.45)],zone=[[-134,96,-98,156]]),
+ wate3=c('g',(446,772),609,217,289,356,400,104,'#8a6b50',fringe=.16,near=.8,capf=[176,190,212],extra=['#3f9455'],zone=[[-136,30,140,196]]),
+ wate1=c('g',(838,1192),1019,216,293,349,394,99,'#17181c',fringe=.16,long=1,neckw=.5,earlow=.5,near=.8,least=5,extra=['#4faa68'],pony=[(-181,-60,346,.45),(60,173,346,.45)],zone=[[-134,96,-98,156]]),
 )
 def stand(a,mid,cut,W=480,sx=.74,sy=.42):
     # a head alone comes out hollow like a mask: it is set on a small grey body, which is dropped again afterwards
