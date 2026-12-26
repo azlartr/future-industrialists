@@ -32,7 +32,13 @@ CAST=dict(
  grap1=c('i',(842,1166),1018,217,294,353,398,100,'#17181c',fringe=.16,cheek=.03,near=.8,least=5,tie=(-146,383,-92,397),drop=[(-111,374,-56,402),(-97,400,-56,432)],dye=[(-139,423,-104,449,'#8d5bd6')],pony=(-172,-62,342,.52),extra=['#8d5bd6'],zone=[[-146,376,-96,404]]),
  grap4=c('j',(20,420),230,224,298,358,406,98,'#17181c',fringe=.16,long=1,noears=1,cheek=.03,neckw=.5,near=.8,least=5,extra=['#e39cc6'],zone=[[-142,96,-94,158]]),
  grap3=c('j',(456,762),610,220,296,358,406,108,'#17181c',fringe=.16,nape=.3,cheek=.03),
- pome1=c('j',(862,1152),1012,227,303,364,412,101,'#17181c',earw=1.5),
+ pome1=c('j',(862,1152),1012,227,303,364,412,101,'#17181c',earw=1.5,cheek=.03),
+ pome3=c('k',(40,356),199,225,297,356,404,100,'#2b2220',earw=1.55,nape=.3,cheek=.03,earall=1),
+ pome2=c('k',(400,812),612,247,315,370,408,95,'#5f3f2e',fringe=.16,long=1,noears=1,neckw=.6,cheek=.03,near=.8,least=5,tone=(.97,.85,.98),extra=['#cc2f3c'],zone=[[-96,128,76,190]]),
+ pome4=c('k',(812,1160),1029,234,307,358,406,97,'#4d2623',fringe=.16,cheek=.03,earx=1.3,near=.8,least=5,extra=['#c22a35'],zone=[[-84,72,-38,102]]),
+ pome5=c('l',(48,380),219,232,297,358,404,99,'#c9a05a',fringe=.16,earw=1.5,cheek=.03),
+ drag5=c('l',(462,754),612,222,295,363,402,101,'#3a302d',fringe=.16,earw=1.5,cheek=.03),
+ big=c('l',(836,1180),1018,232,304,388,412,126,'#3d302b',fringe=.16,cheek=.03,neckw=.6,wipe=[(-98,381,-64,412),(54,381,72,398)]),
 )
 def stand(a,mid,cut,W=480,sx=.74,sy=.42):
     # a head alone comes out hollow like a mask: it is set on a small grey body, which is dropped again afterwards
@@ -43,6 +49,8 @@ def run(ids):
     J=json.load(open(D+'heads.json')) if os.path.exists(D+'heads.json') else {}
     for i in ids:
         q=dict(CAST[i]); a=np.asarray(Image.open(f"/home/user/art/out/t3_heads_{q['sheet']}.png").convert('RGB')).astype(int).copy(); x0,x1=q['box']; a=a[:,x0:x1]; Y,X=np.mgrid[:a.shape[0],:a.shape[1]]; mx,mn=a.max(2),a.min(2); mid=q['mid']-x0
+        if q.get('tone'):   # skin that came out too yellow is warmed; hair, cheeks and teeth are less yellow and stay
+            r_=a.astype(float); st=lambda v,p,q_:(lambda t:t*t*(3-2*t))(np.clip((v-p)/(q_-p),0,1)); w=(st((r_[...,1]-r_[...,2])/(r_[...,0]+1),.17,.25)*st(r_[...,0],85,125))[...,None]; a=np.round(r_*(1-w)+r_*np.array(q['tone'])*w).clip(0,255).astype(int); mx,mn=a.max(2),a.min(2)
         for u0,v0,u1,v1,co in q.get('dye',[]):   # a white tie takes a colour, or it would go with the shirt
             t=a[v0:v1,int(mid+u0):int(mid+u1)]; w=((t.min(2)>120)&(np.ptp(t,axis=2)<46))[...,None]; t[:]=np.where(w,t.mean(2,keepdims=True)/235*np.array([int(co[i:i+2],16) for i in(1,3,5)]),t).clip(0,255)
         mx,mn=a.max(2),a.min(2)
@@ -50,6 +58,7 @@ def run(ids):
             u=q['chin']-q['eye']; oval=((X-mid)/(q['half']*1.02))**2+((Y-(q['eye']+.1*u))/(u*.915))**2<1; dull=(mx-mn<36)&(mn>120); face=oval&~(dull&((Y<q['eye']-.45*u)|(np.abs(X-mid)>q['half']*.93)))
             fg=nd.binary_fill_holes(nd.binary_closing((255-mn)>4,iterations=2)); fg=nd.binary_opening(fg,iterations=2); lb,n=nd.label(fg); fg=lb==lb[q['eye'],int(mid)]; cloth=fg&~face&(Y<q['cut']+q.get('hem',6)); skin_=nd.binary_dilation((a[...,0]-a[...,2]>34),iterations=2)&cloth; L_=nd.gaussian_filter(a.mean(2),1.0); g=np.where(skin_,np.clip(L_/np.percentile(L_[skin_],80),.74,1.0),np.clip(L_/246,.62,1.0)); g=np.where(cloth,g,1); cl=np.array([int(q['hair'][i:i+2],16) for i in(1,3,5)]); a[cloth]=(cl*(1-(1-g[cloth])*.9)[:,None]).astype(int); a[(Y>=q['cut']+q.get('hem',6))|~(fg|face)]=255; mx,mn=a.max(2),a.min(2)
         paper=(mn>q.get('paper',72))&(mx-mn<38)&(Y>q['chin']+4) if not q.get('scarf') else (Y>q['cut']+q.get('hem',6)); paper|=(not q.get('scarf'))&(Y>q['cut']+18)&(np.abs(X-mid)<q['half']*.75)&(a.mean(2)>70); paper=nd.binary_opening(paper,iterations=1); lb,n=nd.label(paper); big=np.isin(lb,[k for k in range(1,n+1) if (lb==k).sum()>400]); a[nd.binary_dilation(big,iterations=2)&(Y>q['chin']+4)]=255
+        for u0,v0,u1,v1 in q.get('wipe',[]): a[v0:v1,int(mid+u0):int(mid+u1)]=255   # a scrap of the collar
         if q.get('pony'):   # a long tail of hair is drawn shorter, so that it ends at the shoulder: (x from, x to, y from, how much stays)
             for u0,u1,v0,k in (q['pony'] if isinstance(q['pony'][0],(list,tuple)) else [q['pony']]):
                 u0,u1=max(0,int(mid+u0)),int(mid+u1); H=a.shape[0]; t=a[v0:,u0:u1].copy(); src=v0+np.arange(H-v0)/k; yy=np.clip(src-v0,0,H-v0-1); lo=yy.astype(int); hi=np.minimum(lo+1,H-v0-1); fr=(yy-lo)[:,None,None]; w=(t[lo]*(1-fr)+t[hi]*fr).round().astype(int); w[src>H-1]=255; a[v0:,u0:u1]=w
