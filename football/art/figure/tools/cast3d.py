@@ -27,6 +27,12 @@ CAST=dict(
  wate2=c('h',(60,352),218,245,313,372,412,100,'#8f7a5c',fringe=.16,nape=.4,cheek=.03,lip=.195,hairfill='#80694b'),
  drag4=c('h',(456,746),611,264,328,386,430,99,'#1b1c1f',rim=1.02,near=.8,least=5,extra=['#2f8a45'],zone=[[-74,108,74,138]]),
  ears=c('h',(858,1166),1015,248,318,377,420,100,'#9a4f2f',fringe=.16,nape=.35,earw=1.62),
+ grap2=c('i',(42,378),215,227,300,357,400,97,'#191a1e',earw=1.5,cheek=.03),
+ grap5=c('i',(468,744),609,205,279,339,390,97,'#17181c',specs=1,specdark=64,pupils=[[-47,207,27,17],[48,207,27,17]],extra=['#1b1b20'],zone=[[-112,176,112,246]]),
+ grap1=c('i',(842,1166),1018,217,294,353,398,100,'#17181c',fringe=.16,cheek=.03,near=.8,least=5,tie=(-146,383,-92,397),drop=[(-111,374,-56,402),(-97,400,-56,432)],dye=[(-139,423,-104,449,'#8d5bd6')],pony=(-172,-62,342,.52),extra=['#8d5bd6'],zone=[[-146,376,-96,404]]),
+ grap4=c('j',(20,420),230,224,298,358,406,98,'#17181c',fringe=.16,long=1,noears=1,cheek=.03,neckw=.5,near=.8,least=5,extra=['#e39cc6'],zone=[[-142,96,-94,158]]),
+ grap3=c('j',(456,762),610,220,296,358,406,108,'#17181c',fringe=.16,nape=.3,cheek=.03),
+ pome1=c('j',(862,1152),1012,227,303,364,412,101,'#17181c',earw=1.5),
 )
 def stand(a,mid,cut,W=480,sx=.74,sy=.42):
     # a head alone comes out hollow like a mask: it is set on a small grey body, which is dropped again afterwards
@@ -37,6 +43,9 @@ def run(ids):
     J=json.load(open(D+'heads.json')) if os.path.exists(D+'heads.json') else {}
     for i in ids:
         q=dict(CAST[i]); a=np.asarray(Image.open(f"/home/user/art/out/t3_heads_{q['sheet']}.png").convert('RGB')).astype(int).copy(); x0,x1=q['box']; a=a[:,x0:x1]; Y,X=np.mgrid[:a.shape[0],:a.shape[1]]; mx,mn=a.max(2),a.min(2); mid=q['mid']-x0
+        for u0,v0,u1,v1,co in q.get('dye',[]):   # a white tie takes a colour, or it would go with the shirt
+            t=a[v0:v1,int(mid+u0):int(mid+u1)]; w=((t.min(2)>120)&(np.ptp(t,axis=2)<46))[...,None]; t[:]=np.where(w,t.mean(2,keepdims=True)/235*np.array([int(co[i:i+2],16) for i in(1,3,5)]),t).clip(0,255)
+        mx,mn=a.max(2),a.min(2)
         if q.get('scarf'):   # the scarf covers neck and ears: skin outside the oval of the face takes the colour of the cloth
             u=q['chin']-q['eye']; oval=((X-mid)/(q['half']*1.02))**2+((Y-(q['eye']+.1*u))/(u*.915))**2<1; dull=(mx-mn<36)&(mn>120); face=oval&~(dull&((Y<q['eye']-.45*u)|(np.abs(X-mid)>q['half']*.93)))
             fg=nd.binary_fill_holes(nd.binary_closing((255-mn)>4,iterations=2)); fg=nd.binary_opening(fg,iterations=2); lb,n=nd.label(fg); fg=lb==lb[q['eye'],int(mid)]; cloth=fg&~face&(Y<q['cut']+q.get('hem',6)); skin_=nd.binary_dilation((a[...,0]-a[...,2]>34),iterations=2)&cloth; L_=nd.gaussian_filter(a.mean(2),1.0); g=np.where(skin_,np.clip(L_/np.percentile(L_[skin_],80),.74,1.0),np.clip(L_/246,.62,1.0)); g=np.where(cloth,g,1); cl=np.array([int(q['hair'][i:i+2],16) for i in(1,3,5)]); a[cloth]=(cl*(1-(1-g[cloth])*.9)[:,None]).astype(int); a[(Y>=q['cut']+q.get('hem',6))|~(fg|face)]=255; mx,mn=a.max(2),a.min(2)

@@ -17,6 +17,10 @@ q0=to(V); u0=cfg['chin']-cfg['eye']; m0,h0_=cfg['mid'],cfg['half']; bump=lambda 
 wm=bump(q0[:,0]-m0,h0_*.46,h0_*.22)*bump(q0[:,1]-(cfg['mouth']+u0*.02),u0*.13,u0*.10)*fr0; we=bump(np.abs(q0[:,0]-m0)-h0_*.50,h0_*.26,h0_*.12)*bump(q0[:,1]-cfg['eye'],u0*.13,u0*.1)*fr0; W3=(wm*cfg.get('lips',1))[:,None]; W4=(we*cfg.get('lids',.8))[:,None]
 idx=np.where(we>0)[0]; Wi=Wm[idx]; Wb=W4[idx]*.6
 for i in range(45): V[idx]+=(Wi@V-V[idx])*Wb
+if cfg.get('drop'):   # a bridge between a braid and the shirt that is no part of the head
+    q_=to(V); in_=np.zeros(len(V),bool)
+    for d0_,d1_,d2_,d3_ in cfg['drop']: in_|=(q_[:,0]>cfg['mid']+d0_)&(q_[:,0]<cfg['mid']+d2_)&(q_[:,1]>d1_)&(q_[:,1]<d3_)
+    F=F[~in_[F].any(1)]; nc_,lc_=sp.csgraph.connected_components(adj(F,len(V)),directed=False); big_=np.bincount(lc_[F[:,0]],minlength=nc_); F=F[big_[lc_[F[:,0]]]>600]; print('dropped',in_.sum(),'parts left',(big_>600).sum())
 V0,F0=V,F; V,F=fs.simplify(V.astype(np.float32),F.astype(np.int32),target_count=int(NF*2.1)); V=V.astype(float); nr=np.asarray(trimesh.Trimesh(V,F,process=False).vertex_normals).copy(); xy=to(V)
 if len(sys.argv)>2 and sys.argv[2]=='lay':
     o,h,_=raster(xy[F],nr[F],F,H,W,V[F][:,:,2]); g=np.clip(o@np.array([-.3,.5,.8]),0,1)*200+40; g[~h]=255; Image.fromarray(np.concatenate([a.astype('uint8'),np.repeat(g[...,None],3,2).astype('uint8')],1)).save(D+id_+'_lay.png'); sys.exit()
@@ -34,7 +38,13 @@ lb_s,n_s=nd.label((cls==0)&M); sz_=nd.sum(cls==0,lb_s,range(1,n_s+1)); cls[np.is
 gap=(cls==0)&(Y<eye-u*.25)&bool(cfg.get('fringe')); cls[gap&~nd.binary_dilation(nd.binary_opening(gap|((cls!=1)&(Y<eye)),iterations=5),iterations=5)]=1; lb_h,n_h=nd.label(cls==1); fringe=(lb_h==1+np.argmax(nd.sum(cls==1,lb_h,range(1,n_h+1))))&(Y<eye-u*cfg['fringe']) if n_h and cfg.get('fringe') else np.zeros(cls.shape,bool); fringe&=nd.binary_opening(cls==1,iterations=2)
 red=np.zeros(cls.shape,bool)
 if cfg.get('specs'):   # glasses are found on the figure itself, further down; in the picture they are only in the way
-    dc_=int(np.argmax(extra[0])); oc_=[i for i in range(3) if i!=dc_]; reda=(a[...,dc_]-a[...,oc_].max(2)>(70 if dc_==0 else 16))&(np.abs(a-extra[0]).sum(2)<230)&(d[...,3]<5); red=nd.binary_dilation(reda,iterations=2)&~((np.abs(X-mid)<hw*.15)&(Y<eye+u*.14)); ix_=nd.distance_transform_edt(red|(cls==3),return_indices=True)[1]; cls=cls[ix_[0],ix_[1]]
+    dc_=int(np.argmax(extra[0])); oc_=[i for i in range(3) if i!=dc_]; reda=(a[...,dc_]-a[...,oc_].max(2)>(70 if dc_==0 else 16))&(np.abs(a-extra[0]).sum(2)<230)&(d[...,3]<5); 
+    if cfg.get('specdark'):   # dark frames: the dark that hangs together across the face at the height of the eyes; pupils stand alone and stay
+        lk_,nk_=nd.label((a.mean(2)<cfg['specdark'])&(np.abs(X-mid)<hw*1.12)&(Y>eye-u*.18)&(Y<eye+u*.3)); 
+        for ex_,ey_,rx_,ry_ in cfg.get('pupils',[]): lk_[((X-mid-ex_)/rx_)**2+((Y-ey_)/ry_)**2<1]=0
+        lk_,nk_=nd.label(lk_>0)
+        reda=np.isin(lk_,[i_+1 for i_,o_ in enumerate(nd.find_objects(lk_)) if o_[1].stop-o_[1].start>hw*.5])
+    red=nd.binary_dilation(reda,iterations=2)&~((np.abs(X-mid)<hw*.15)&(Y<eye+u*.14)); ix_=nd.distance_transform_edt(red|(cls==3),return_indices=True)[1]; cls=cls[ix_[0],ix_[1]]
 face=((X-mid)/(hw*.86))**2+((Y-(eye+u*.28))/(u*.80))**2<1; cls[face&(cls!=0)&~fringe]=0; ax_=np.abs(X-mid)
 if not cfg.get('scarf'): cls[(Y>eye+u*.45)&(Y<cut-3)&(ax_<hw*cfg.get('neckw',.8))&(cls==1)]=0; e0,e1=cfg.get('ears',(-.15,.75)); cls[(cls==0)&(Y<chin)&((ax_>hw*cfg.get('earw',1.42))|((ax_>hw*.93)&((Y<eye+u*e0)|(Y>eye+u*e1)))|(Y<eye-u*cfg.get('brow',.95)))]=1
 if not cfg.get('noears') and not cfg.get('scarf'):   # an ear in its own shade is still an ear
@@ -66,7 +76,7 @@ if cfg.get('specs'):   # what stands off the face in front, or off the temples a
         if lnf is not None: SP.append((sd,xb.copy(),lnf,V[on,2].min()-.02,V[:,2].min())); arm|=t_&(V[:,0]*sd>up(xb,q2[:,1]*k,q2[:,0]*k)-.014)&(np.abs(xy[:,1]-np.polyval(lnf,V[:,2]))<6.5)&(V[:,2]>V[on,2].min()-.02); print('arm',on.sum(),lnf)
     sp_=(rim|arm).astype(float); W2=sp.diags(1/np.maximum(np.asarray((A.tocsr()>0).sum(1)).ravel(),1))@(A.tocsr()>0).astype(float)
     for i in range(2): sp_=.5*sp_+.5*(W2@sp_)
-    j=(sp_>.45)&(np.abs(xy[:,0]-mid)<hw*cfg.get('specw',9)); pr[j]=0; pr[j,3]=1; k3=~j; pr[k3,3]=0; pr/=pr.sum(1,keepdims=True)+1e-9; own=pr.argmax(1); print('glasses',rim.sum(),arm.sum(),j.sum())
+    j=(sp_>.45)&(np.abs(xy[:,0]-mid)<hw*cfg.get('specw',9)); j|=bool(cfg.get('specdark'))&vis&reda[xy[:,1].round().astype(int).clip(0,H-1),xy[:,0].round().astype(int).clip(0,W-1)]; pr[j]=0; pr[j,3]=1; k3=~j; pr[k3,3]=0; pr/=pr.sum(1,keepdims=True)+1e-9; own=pr.argmax(1); print('glasses',rim.sum(),arm.sum(),j.sum())
 if cfg.get('tie'):   # a hair tie: all of the tail between these lines, whatever its depth
     t0,t1,t2,t3=cfg['tie']; j=(xy[:,0]>mid+t0)&(xy[:,0]<mid+t2)&(xy[:,1]>t1)&(xy[:,1]<t3)&(V[:,2]<zc+.02); pr[j]=0; pr[j,3]=1; own=pr.argmax(1); print('tie',j.sum())
 if cfg.get('band'):   # a band lies in a plane: found from the part that is seen, carried on round the head, down to the height that the notes give
@@ -166,7 +176,7 @@ odd=(np.abs(lumi(al)-med.mean())>med.mean()*.27)|(al[...,0]-al[...,2]<(med[0]-me
 def spec_at(O,xy_):   # the same question asked of any point: is this the rim, the bridge or an arm?
     _,Zo,Zv=SP[0]; o=(O[:,2]>up(Zo,xy_[:,1]*k,xy_[:,0]*k)+.016)&(O[:,2]>zrim)&(np.abs(xy_[:,0]-mid)<hw*1.2)&(xy_[:,1]>eye-u*.30)&(xy_[:,1]<eye+u*.42)&~((np.abs(xy_[:,0]-mid)<hw*.2)&(xy_[:,1]>eye+u*.14))
     for sd,xb_,lnf,z0,zm in SP[1:]: qz=(O[:,2]-zm)*p[2]+20; o|=(np.abs(xy_[:,1]-np.polyval(lnf,O[:,2]))<8.5)&(O[:,2]>z0+.05)&((xy_[:,0]-mid)*sd>hw*.7)&(O[:,0]*sd>up(xb_,xy_[:,1]*k,qz*k)-.02)
-    ry_,rx_=xy_[:,1].round().astype(int).clip(0,H-1),xy_[:,0].round().astype(int).clip(0,W-1); return (o|(reda[ry_,rx_]&(np.abs(xy_[:,0]-mid)<hw*.34)&(O[:,2]>zrim)))&(np.abs(xy_[:,0]-mid)<hw*cfg.get('specw',9))
+    ry_,rx_=xy_[:,1].round().astype(int).clip(0,H-1),xy_[:,0].round().astype(int).clip(0,W-1); return (o|(reda[ry_,rx_]&(np.abs(xy_[:,0]-mid)<hw*(1.12 if cfg.get('specdark') else .34))&(O[:,2]>zrim)&(zat(xy_,O[:,2]) if cfg.get('specdark') else True)))&(np.abs(xy_[:,0]-mid)<hw*cfg.get('specw',9))
 inv=dict(P=Pn,T=cKDTree(Pn[:len(V)]))
 def colour(P,no):
     d_,j=inv['T'].query(P,k=4,workers=4); w_=1/(d_+1e-5); w_/=w_.sum(1,keepdims=True); O=(V[j]*w_[...,None]).sum(1); q=(pr[j]*w_[...,None]).sum(1); q=q**4; q/=q.sum(1,keepdims=True); xy_=to(O)
