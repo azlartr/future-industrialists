@@ -11,4 +11,4 @@ export const KIDS3 = {
   drag5: k([.96, .95, .92], [.98, .84, .3], 1.12, 1), big: k([.96, .95, .92], [.55, .34, .18], 1.2, 1.04), drag2: k([.94, .92, .9], [.97, .97, .95], .94, 1), drag1: k([.93, .9, .87], [.65, .82, .3], .96, .96), drag3: k([.82, .76, .7], [.2, .2, .26], 1.05, 1.05)
 };
 /* the teams whose five children are all here as figures */
-export const THREE = new Set(['lemon', 'pomegranate', 'berry']);
+export const THREE = new Set(['lemon', 'pomegranate', 'berry', 'coconut']);

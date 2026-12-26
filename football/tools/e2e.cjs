@@ -3,7 +3,7 @@ const {chromium}=require('playwright');const http=require('http'),fs=require('fs
 const T={html:'text/html',js:'text/javascript',css:'text/css',webp:'image/webp',woff2:'font/woff2',mp3:'audio/mpeg'},miss=new Set();
 http.createServer((q,s)=>{const u=q.url.split('?')[0],f=path.join(__dirname,'..',u.replace(/\/$/,'/index.html'));fs.readFile(f,(e,d)=>{if(e)miss.add(u);s.writeHead(e?404:200,{'content-type':T[f.split('.').pop()]||'text/plain'});s.end(d)})}).listen(0,async function(){
  const touch=mode!=='keys',vp=mode==='keys'?{width:1100,height:640}:mode==='touch'?{width:844,height:390}:{width:390,height:844};const b=await chromium.launch(),c=await b.newContext({viewport:vp,hasTouch:touch,isMobile:touch}),p=await c.newPage(),err=[];p.on('pageerror',e=>err.push(e.message+' '+(e.stack||'').split('\n')[1]));p.on('console',m=>m.type()==='error'&&!/404/.test(m.text())&&err.push(m.text()));
- const KA=process.env.FLAT?4:3;
+ const KA=process.env.KA||(process.env.FLAT?5:3);
  const ok=(n,v)=>console.log((v===true||v&&!Array.isArray(v)?'ok   ':'FAIL ')+mode+' '+n+(v?'':' -> '+JSON.stringify(v))),st=f=>p.evaluate(f),W=t=>p.waitForTimeout(t),until=async(f,t=15000)=>{try{await p.waitForFunction(f,null,{timeout:t});return true}catch{return false}};
  await p.goto(`http://localhost:${this.address().port}/${process.env.FLAT?'':'?3d&fine=.12'}`);ok('loads',await until('window.__ready',25000));await st(`__game.half=${part==='play'?60:7}`);
  const cdp=touch&&await c.newCDPSession(p),pts=new Map(),send=type=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:[...pts].map(([id,[x,y]])=>({id,x,y}))});
