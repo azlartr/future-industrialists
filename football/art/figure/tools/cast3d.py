@@ -38,7 +38,10 @@ CAST=dict(
  pome4=c('k',(812,1160),1029,234,307,358,406,97,'#4d2623',fringe=.16,cheek=.03,earx=1.3,near=.8,least=5,extra=['#c22a35'],zone=[[-84,72,-38,102]]),
  pome5=c('l',(48,380),219,232,297,358,404,99,'#c9a05a',fringe=.16,earw=1.5,cheek=.03),
  drag5=c('l',(462,754),612,222,295,363,402,101,'#3a302d',fringe=.16,earw=1.5,cheek=.03),
- big=c('l',(836,1180),1018,232,304,388,412,126,'#3d302b',fringe=.16,cheek=.03,neckw=.6,wipe=[(-98,381,-64,412),(54,381,72,398)]),
+ big=c('l',(836,1180),1018,232,304,388,412,126,'#3d302b',fringe=.16,cheek=.03,neckw=.6,skintop=172,ears=(-.15,.5),edge=1,wipe=[(-98,381,-64,412),(54,381,72,398)]),
+ drag2=c('m',(28,438),249,221,290,343,394,95,'#3d2a26',fringe=.16,long=1,neckw=.5,earlow=.5,skintop=123,ears=(-.15,.5),earw=1.17,earx=1.2,earo=1.16,edge=1,bit=3,near=.8,least=5,cheek=.03,pony=[(-217,-54,318,.5,52),(54,188,318,.5,-46)],extra=['#d8588f'],zone=[[-142,188,-98,248]]),
+ drag1=c('m',(444,784),613,217,284,342,392,99,'#4a362c',fringe=.16,earw=1.5,cheek=.03),
+ drag3=c('m',(856,1164),1016,211,292,345,398,97,'#17181c',long=1,neckw=.5,earlow=.45,skintop=100,ears=(-.15,.47),earw=1.2,earx=1.2,earo=1.2,edge=1,skinbox=[(-92,128,86,250),(-140,176,140,250)],near=.8,least=5,cheek=.03,extra=['#ee86bb'],zone=[[-134,58,114,196]]),
 )
 def stand(a,mid,cut,W=480,sx=.74,sy=.42):
     # a head alone comes out hollow like a mask: it is set on a small grey body, which is dropped again afterwards
@@ -60,8 +63,13 @@ def run(ids):
         paper=(mn>q.get('paper',72))&(mx-mn<38)&(Y>q['chin']+4) if not q.get('scarf') else (Y>q['cut']+q.get('hem',6)); paper|=(not q.get('scarf'))&(Y>q['cut']+18)&(np.abs(X-mid)<q['half']*.75)&(a.mean(2)>70); paper=nd.binary_opening(paper,iterations=1); lb,n=nd.label(paper); big=np.isin(lb,[k for k in range(1,n+1) if (lb==k).sum()>400]); a[nd.binary_dilation(big,iterations=2)&(Y>q['chin']+4)]=255
         for u0,v0,u1,v1 in q.get('wipe',[]): a[v0:v1,int(mid+u0):int(mid+u1)]=255   # a scrap of the collar
         if q.get('pony'):   # a long tail of hair is drawn shorter, so that it ends at the shoulder: (x from, x to, y from, how much stays)
-            for u0,u1,v0,k in (q['pony'] if isinstance(q['pony'][0],(list,tuple)) else [q['pony']]):
-                u0,u1=max(0,int(mid+u0)),int(mid+u1); H=a.shape[0]; t=a[v0:,u0:u1].copy(); src=v0+np.arange(H-v0)/k; yy=np.clip(src-v0,0,H-v0-1); lo=yy.astype(int); hi=np.minimum(lo+1,H-v0-1); fr=(yy-lo)[:,None,None]; w=(t[lo]*(1-fr)+t[hi]*fr).round().astype(int); w[src>H-1]=255; a[v0:,u0:u1]=w
+            for u0,u1,v0,k,*sl in (q['pony'] if isinstance(q['pony'][0],(list,tuple)) else [q['pony']]):
+                u0,u1=max(0,int(mid+u0)),int(mid+u1); H=a.shape[0]; t=a[v0:,u0:u1].copy(); src=v0+np.arange(H-v0)/k; yy=np.clip(src-v0,0,H-v0-1); lo=yy.astype(int); hi=np.minimum(lo+1,H-v0-1); fr=(yy-lo)[:,None,None]; w=(t[lo]*(1-fr)+t[hi]*fr).round().astype(int); w[src>H-1]=255
+                if sl:   # and led inwards, so that it hangs instead of standing out
+                    for r_ in range(len(w)):
+                        d=int(round(sl[0]*min(1,(src[r_]-v0)/110)))
+                        if d: w[r_]=np.roll(w[r_],d,0); w[r_][(slice(0,d) if d>0 else slice(d,None))]=255
+                a[v0:,u0:u1]=w
         m=(255-a.min(2))>14; thick=nd.binary_dilation(nd.binary_opening(m,iterations=2),iterations=5); a[m&~thick]=255   # loose single hairs go
         m=(255-a.min(2))>14; lb,n=nd.label(m); sz=nd.sum(m,lb,range(1,n+1)); a[np.isin(lb,[k+1 for k in range(n) if sz[k]<sz.max()*.004])]=255
         e=(np.abs(X-mid)<q['half']*.75)&(Y>q['eye']+20)&(Y<q['mouth']-10); q['skin']='#%02x%02x%02x'%tuple(int(v) for v in np.median(a[e],0)); q['mid']=mid; a,q['mid']=stand(a,mid,q['cut']); q['skin']=q['skin']; Image.fromarray(a.astype('uint8')).save(D+i+'.png'); J[i]=q; print(i,a.shape,q['skin'])
